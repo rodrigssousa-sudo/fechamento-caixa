@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60510"><meta name="ck-release" content="6.5.10"><style>
+<head><meta name="ck-build" content="60511"><meta name="ck-release" content="6.5.11"><script>
+try{
+ const link=new URL(location.href);
+ if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
+  for(const k of ["ckbuild","fresh","ckcheck"])link.searchParams.delete(k);
+  window.history.replaceState(window.history.state,"",link.href)
+ }
+}catch{}
+</script><style>
 #setupNav60[hidden],#fin54 section label[hidden]{display:none!important}
 #fin54 #nav54 [data-id="6"]{grid-column:1/-1}
 #guide60{max-width:780px;margin:auto;display:grid;gap:12px;padding:4px;min-width:0}
@@ -8380,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.10</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.11</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -12310,6 +12318,7 @@ const fields47=[...ckKeys,"closingDate","paraguaiBank","ganamosParaguai","starga
 const key47=()=> "CK47:"+currentUser.uid;
 let reason601="",checking601=null,changing601=false,dirtyOther601=false;
 const build601=Number(document.querySelector('meta[name="ck-build"]').content);
+try{if(Number(sessionStorage.getItem("ckAuto6511"))<=build601)sessionStorage.removeItem("ckAuto6511")}catch{}
 function notice601(message){
  let n=$("msg601");
  if(!n){
@@ -12323,19 +12332,14 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.5.10"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.5.11"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.10",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.11",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
-document.addEventListener("input",e=>{
- if(e.isTrusted&&e.target.closest?.("input,textarea,select")&&(!e.target.closest("#loginScreen,#ckReason,#screenClose,#ckPass")||e.target.closest("#quickChargeCard")))dirtyOther601=true
-},true);
-addEventListener("pagehide",()=>draft47());
-document.addEventListener("visibilitychange",()=>{if(document.hidden)draft47();else if(currentUser&&ckOnline)check601(false)});
 async function latest601(){
  const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("ckcheck",Date.now());
  const c=new AbortController(),end=setTimeout(()=>c.abort(),10000);
@@ -12347,26 +12351,64 @@ async function latest601(){
  return Number(m[1])
  }finally{clearTimeout(end)}
 }
-async function check601(final){
- if(!/^https?:$/.test(location.protocol))return true;
- const epoch=epoch48;
- try{
- const v=await (checking601??=latest601().finally(()=>checking601=null));
- if(epoch!==epoch48||!currentUser||changing601)return false;
- if(v===build601)return true;
- if(v<build601)throw Error();
- if(!final&&(busy48||savingClosing||savingQuickCharge||!ckOnline||dirtyOther601||document.querySelector("dialog[open],#bkConfirmClosingOverlay")||!isScreenActive("Home"))) {
- notice601("Atualização disponível. Conclua as edições abertas. O fechamento será atualizado antes do envio.");return false}
- if(busy48||savingQuickCharge||dirtyOther601){notice601("Atualização necessária. Preserve as outras edições abertas e recarregue a página. O fechamento ainda não foi enviado.");return false}
- if((ckDraft&&!draft47())||(!ckDraft&&final)){notice601("Não foi possível preservar os dados. Mantenha a página aberta e copie os valores antes de atualizar.");return false}
- const key="ckReload601:"+currentUser.uid;
- if(sessionStorage.getItem(key)===String(v)){notice601("O site ainda está entregando uma versão antiga. Confira a publicação com a gestão.");return false}
- sessionStorage.setItem(key,String(v));
- const next=new URL(location.href);next.searchParams.set("ckbuild",v);next.searchParams.set("fresh",Date.now());
- changing601=true;location.replace(next.href);return false
- }catch{notice601("Não foi possível verificar a versão do site. Confira a conexão e tente novamente nesta aba.");return false}
+// 6.5.11: no reload from a submit handler. Only an idle, clean view can navigate.
+let pending6511=0, checked6511=0, interaction6511=0, timer6511=0, quick6511=false, login6511=false, authReady6511=false;
+function later6511(){
+ clearTimeout(timer6511);
+ if(pending6511&&!document.hidden&&!changing601)timer6511=setTimeout(apply6511,3500)
 }
-
+function idle6511(){
+ if(!authReady6511||document.hidden||!navigator.onLine||changing601||Date.now()-interaction6511<3000)return false;
+ if(document.activeElement?.matches("input,textarea,select,[contenteditable=true]"))return false;
+ if(document.querySelector("dialog[open],#bkConfirmClosingOverlay")||Array.from(document.querySelectorAll('[role="dialog"],.modal-overlay,.edit-modal')).some(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden"&&getComputedStyle(el).opacity!=="0"))return false;
+ if(!currentUser)return !auth.currentUser&&!login6511&&!$("loginBtn").disabled&&!$("loginPassword").value&&!$("loginScreen").classList.contains("hidden");
+ if(!currentProfile||revoked48||!isScreenActive("Home")||busy48||ckBusy||savingClosing||savingQuickCharge||state659()!=="Sincronizado")return false;
+ if(ckDraft||bkClosingDirty||quick6511||dirtyOther601||editing5||reason601||$("sideDrawer")?.classList.contains("active"))return false;
+ if(ckKeys.some(k=>$(k)?.value)||document.querySelector("#pendingList .row-value,#outflowList .row-value"))return false;
+ return !["quickCargaPoker","quickCargaCasino","quickRetiradaCaixa","quickCargaMotivo","amount5"].some(k=>$(k)?.value)
+}
+function apply6511(){
+ if(!pending6511||changing601||document.hidden)return;
+ if(!idle6511()){later6511();return}
+ try{
+  const key="ckAuto6511",v=String(pending6511);
+  if(sessionStorage.getItem(key)===v){pending6511=0;notice601("A nova versão ainda não chegou a este navegador. Tente novamente mais tarde.");return}
+  sessionStorage.setItem(key,v);
+  const next=new URL(location.href);
+  next.searchParams.set("ckbuild",v);next.searchParams.set("fresh",Date.now());
+  changing601=true;location.replace(next.href)
+ }catch{changing601=false;pending6511=0;notice601("Atualização disponível. Abra o site novamente quando terminar.")}
+}
+for(const ev of ["pointerdown","keydown","input","change","bankmoney","touchstart","wheel","focusin"])document.addEventListener(ev,e=>{
+ if(!e.isTrusted&&ev!=="bankmoney")return;
+ interaction6511=Date.now();
+ if(["input","change","bankmoney"].includes(ev)){
+  if(e.target.closest?.("#loginScreen"))login6511=true;
+  else if(e.target.closest?.("#quickChargeCard"))quick6511=true;
+  else if(e.target.matches?.("input,textarea,select")&&!e.target.closest("#screenClose,#ckPass,#ckReason"))dirtyOther601=true
+ }
+},true);
+addEventListener("pagehide",()=>{draft47();clearTimeout(timer6511)});
+function resume6511(){if(!document.hidden){later6511();check601()}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)draft47();else resume6511()});
+addEventListener("pageshow",resume6511);
+addEventListener("online",resume6511);
+setInterval(()=>{if(!document.hidden&&!pending6511&&idle6511())check601()},600000);
+async function check601(){
+ if(!authReady6511||document.hidden||!navigator.onLine||changing601||!/^https?:$/.test(location.protocol))return;
+ if(pending6511){later6511();return}
+ if(checking601||Date.now()-checked6511<60000)return;
+ checked6511=Date.now();
+ try{
+  checking601=latest601();
+  const v=await checking601;
+  if(!Number.isSafeInteger(v)||v<=build601)return;
+  pending6511=v;
+  if(!idle6511())notice601("Nova versão disponível. Continue normalmente. A atualização será feita quando o início estiver livre e sem edições pendentes.");
+  later6511()
+ }catch{/* A falha na consulta estática não interrompe a operação. */}
+ finally{checking601=null}
+}
 function draft47(){
  if(!currentUser||!ckDraft||ckSource!==(ckLast()?.id||""))return;
  try{const raw=JSON.stringify({schema:601,reason:reason601,source:ckSource,stamp:ckDraft,time:Date.now(),values:fields47.map(k=>$(k)?.value||""),lists:["pendingList","outflowList"].map(id=>[...$(id).querySelectorAll(".row-item")].map(row=>[...row.querySelectorAll("input,select")].map(i=>i.value))) });sessionStorage.setItem(key47(),raw);return sessionStorage.getItem(key47())===raw}catch{ $("ckState47").textContent="Rascunho local indisponível. Mantenha a página aberta." }
@@ -12506,7 +12548,7 @@ function phase48(label,group){
  if(el)el.textContent=label;
  if(group==="history")setGlobalLoading(true,label,"Aguarde a resposta do servidor. Não repita a operação.");
 }
-function ckReset(){integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
+function ckReset(){authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
  epoch48++;watch48?.();watch48=null;result48="";busy48=false;
  $("ckState47").textContent=revoked48||"Aguardando sincronização";
  historyUnsubscribe?.();systemUnsubscribe?.();historyUnsubscribe=systemUnsubscribe=null;
@@ -12790,7 +12832,7 @@ function panel650({errors,pending,reviews,edits,groups}){
  '<details class="box650"><summary>Eventos de auditoria <b>'+events.length+'</b></summary><p>Exclusões agrupadas por operação. Até 100 eventos originais. Lotes antigos próximos podem aparecer agrupados por estimativa. Totais limitados à amostra.</p>'+events.join('')+'</details></div>'+
  fold("Fechamentos com edição registrada ("+edits.length+")",edits.map(x=>'<p>'+ckEsc(x)+'</p>').join(''));
 }
-const release649="6.5.10";
+const release649="6.5.11";
 function api649(adminOnly=true){
  const uid=currentUser?.uid,role=currentProfile?.role,epoch=epoch48;
  const root="projects/"+firebaseConfig.projectId+"/databases/(default)/documents";
@@ -13064,7 +13106,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const token=await currentUser.getIdToken(),root='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
  async function post(method,body){
  const response=await net659('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.10 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.11 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return response.json()
  }
  const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
@@ -13435,7 +13477,7 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
 
         const before601=epoch48;
         draft47();
-        if(!await check601(true)){if(changing601)return;throw Error("Fechamento pausado. Confira o aviso de versão e mantenha esta aba aberta.");}
+        if(changing601)throw Error("Atualização em andamento. Aguarde.");
         if(before601!==epoch48||stamp!==ckStamp())throw Error("Sessão ou caixa alterado. Confira o histórico.");
         const stop47=gate47();if(stop47)throw Error(stop47);
         const prev=ckLast();
@@ -13467,7 +13509,7 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
           createdByEmail:currentUser?.email||null
         },stamp,"submittedAt");
         await addAudit("save_closing",`Fechamento ${id} salvo por ${turno.operadorName}`);
-        clearClosingForm();
+        clearClosingForm();bkCaptureClosingBaseline();
         showScreen("Home");alert("Fechamento confirmado · "+id.slice(0,15)+". Aguarde o recebimento do próximo operador.");
       }catch(e){
         alert(friendlyError(e));
@@ -14215,7 +14257,7 @@ return {open,end,button(){if(!manage58()){if(uid)end();return}const b=$('open5')
 })();
 
 let editing5=null;
-function clear5(){
+function clear5(){quick6511=false;
  editing5=null;
  $("ref5").readOnly=true;
  $("cancel5").hidden=true;
@@ -18173,7 +18215,7 @@ function initDate(){ if($("closingDate")) $("closingDate").value = localInputSP(
  if(!user){
  try{notice48=sessionStorage.getItem("ck48Exit")||notice48;if(!revoked48)sessionStorage.removeItem("ck48Exit")}catch{}
  if(notice48)showNotice("loginNotice",notice48,"error");
- document.body.classList.remove("role-admin","role-supervisor","role-operador");loadSavedLoginPreference();$("loginScreen").classList.remove("hidden");$("appShell").classList.add("hidden");$("bottomNav").classList.add("hidden");return;} $("loginBtn").disabled=true;$("loginBtn").textContent="Verificando…";
+ document.body.classList.remove("role-admin","role-supervisor","role-operador");loadSavedLoginPreference();$("loginScreen").classList.remove("hidden");$("appShell").classList.add("hidden");$("bottomNav").classList.add("hidden");authReady6511=true;check601();return;} $("loginBtn").disabled=true;$("loginBtn").textContent="Verificando…";
  showNotice("loginNotice","Autenticação concluída. Consultando seu perfil…","ok");
  const next48=await deadline481(loadProfile(user),22000,"A consulta do perfil não terminou. Tente entrar novamente.");
  if(session48!==epoch48||auth.currentUser?.uid!==user.uid)return;
@@ -18182,7 +18224,7 @@ function initDate(){ if($("closingDate")) $("closingDate").value = localInputSP(
  unlock481();hideNotice("loginNotice");$("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("bottomNav").classList.remove("hidden");$("topUserLabel").textContent=`${currentProfile.name||user.email} • ${isAdmin()?"Admin":isSupervisor()?"Supervisor":"Operador"}`;  $("adminStatus").textContent=isAdmin()?"Admin ativo":"Somente admin";
       if($("moreAdminBtn")) $("moreAdminBtn").style.display = isAdmin() ? "flex" : "none"; if($("sideAdminBtn")) $("sideAdminBtn").style.display = isAdmin() ? "grid" : "none"; updateSideDrawerProfile();
 
-      applyRoleBodyClass(); updateRoleVisibility(); installHistoryAdminPurgeUi(); installBankKingOperationalSuperBuild(); if(currentProfile.permissionError) showNotice("appNotice","Seu login entrou, mas o Firestore negou acesso ao perfil. Ajuste as regras ou coloque seu email em BOOTSTRAP_ADMIN_EMAILS.","error"); monitor48(user);watch62();startHistoryRealtimeListener();report601(user);check601(false); startSystemRealtime(); fillOperadorFromProfile(); renderAll("data"); scheduleInitialCashAlert("auth");
+      applyRoleBodyClass(); updateRoleVisibility(); installHistoryAdminPurgeUi(); installBankKingOperationalSuperBuild(); if(currentProfile.permissionError) showNotice("appNotice","Seu login entrou, mas o Firestore negou acesso ao perfil. Ajuste as regras ou coloque seu email em BOOTSTRAP_ADMIN_EMAILS.","error"); monitor48(user);watch62();startHistoryRealtimeListener();report601(user);login6511=false;authReady6511=true;check601(); startSystemRealtime(); fillOperadorFromProfile(); renderAll("data"); scheduleInitialCashAlert("auth");
  }catch(error){console.warn("Inicialização da sessão",error.code||error.name);if(user&&auth.currentUser?.uid===user.uid)await reject481("Não foi possível abrir a sessão. Tente novamente ou informe a administração.");else unlock481()}
  });
 
@@ -18205,8 +18247,8 @@ function initDate(){ if($("closingDate")) $("closingDate").value = localInputSP(
     }
     window.addEventListener("offline",()=>{draft47();ckOnline=false;ready47=false;ckDeskRender()});
 window.addEventListener("online",resync632);
-document.addEventListener("input",ev=>{if(!ckDraft&&ev.target.closest("#screenClose"))ckBegin()},true);
-document.addEventListener("bankmoney",ev=>{if(!ckDraft&&ev.target.closest("#screenClose"))ckBegin()},true);
+document.addEventListener("input",ev=>{if(!ckDraft&&ev.target.closest("#screenClose")&&!ev.target.closest("#quickChargeCard"))ckBegin()},true);
+document.addEventListener("bankmoney",ev=>{if(!ckDraft&&ev.target.closest("#screenClose")&&!ev.target.closest("#quickChargeCard"))ckBegin()},true);
 ckKeys.forEach((k,i)=>$(k)?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(i<3)$(ckKeys[i+1]).focus();else{$(k).blur();$("saveClosingBtn").scrollIntoView({block:"center"})}}}));
 document.addEventListener('click',ev=>{if(ev.target.matches('.c46dialog [data-dismiss]'))ev.target.closest('dialog').close()});
     window.BankKingTests={runSelfTests,moneyToNumber,calcularSaldoLiquido};
