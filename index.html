@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60509"><meta name="ck-release" content="6.5.9"><style>
+<head><meta name="ck-build" content="60510"><meta name="ck-release" content="6.5.10"><style>
 #setupNav60[hidden],#fin54 section label[hidden]{display:none!important}
 #fin54 #nav54 [data-id="6"]{grid-column:1/-1}
 #guide60{max-width:780px;margin:auto;display:grid;gap:12px;padding:4px;min-width:0}
@@ -8380,7 +8380,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.9</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.10</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -9245,7 +9245,7 @@ function historyItemDate(item){
           if(el.type === "number"){
             try{ el.type = "text"; }catch(_){ }
           }
-          el.setAttribute("inputmode","numeric");
+          if(el.inputMode!=="numeric")el.setAttribute("inputmode","numeric");
           el.setAttribute("autocomplete","off");
         }else if(bkIsTextOnlyInput(el)){
           bkForceTextInput(el);
@@ -9313,7 +9313,7 @@ function historyItemDate(item){
     function normalizeExistingMoneyInputs(){
       document.querySelectorAll("input").forEach(el=>{
         if(isMoneyInput(el)){
-          el.setAttribute("inputmode","decimal");
+          if(el.inputMode!=="numeric")el.setAttribute("inputmode","numeric");
           el.setAttribute("autocomplete","off");
           if(el.type === "number"){
             try{ el.type = "text"; }catch(_){}
@@ -9439,7 +9439,7 @@ function bkMoneyPrepare(el){
     try{ el.type = "text"; }catch(e){}
   }
 
-  el.setAttribute("inputmode","numeric");
+  if(el.inputMode!=="numeric")el.setAttribute("inputmode","numeric");
   el.setAttribute("autocomplete","off");
 
   var rawValue = String(el.value || "").trim();
@@ -9554,6 +9554,7 @@ function bkInstallMoneyKeyboardFinal(){
   if(window.__BK_MONEY_KEYBOARD_FINAL_INSTALLED) return;
   window.__BK_MONEY_KEYBOARD_FINAL_INSTALLED = true;
 
+  const previous660=new WeakMap(), composing660=new WeakSet();
   var prepareAll = function(){
     bkNormalizeKeyboardModes(document);
     document.querySelectorAll("input").forEach(function(input){
@@ -9565,7 +9566,16 @@ function bkInstallMoneyKeyboardFinal(){
   prepareAll();
 
   try{
-    window.__BK_MONEY_KEYBOARD_OBSERVER = new MutationObserver(prepareAll);
+    window.__BK_MONEY_KEYBOARD_OBSERVER = new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes){
+        if(node.nodeType!==1)continue;
+        for(const input of node.matches("input")?[node]:node.querySelectorAll("input")){
+          if(input===document.activeElement)continue;
+          if(bkMoneyIsField(input))bkMoneyPrepare(input);
+          else if(bkIsTextOnlyInput(input))bkForceTextInput(input);
+        }
+      }
+    });
     window.__BK_MONEY_KEYBOARD_OBSERVER.observe(document.body,{childList:true,subtree:true});
   }catch(e){}
 
@@ -9574,6 +9584,7 @@ function bkInstallMoneyKeyboardFinal(){
     if(!bkMoneyIsField(el)) return;
 
     bkMoneyPrepare(el);
+    previous660.set(el,el.value);
     bkMoneySetCaret(el, bkMoneyOnlyDigits(el.value).length);
   }, true);
 
@@ -9582,8 +9593,13 @@ function bkInstallMoneyKeyboardFinal(){
     if(!bkMoneyIsField(el)) return;
 
     var type = event.inputType || "";
+    // Let WebKit deliver the actual characters through input, even when data is null.
+    if(event.isComposing||composing660.has(el)||!event.cancelable)return;
+    if(type==="insertText"||type==="insertReplacementText"){
+      if(event.data&&/[^0-9]/.test(event.data))event.preventDefault();
+      return;
+    }
     var allowed = {
-      insertText:true,
       insertFromPaste:true,
       deleteContentBackward:true,
       deleteContentForward:true,
@@ -9591,9 +9607,6 @@ function bkInstallMoneyKeyboardFinal(){
     };
 
     if(!allowed[type]) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
 
     var data = event.data || "";
     if(type === "insertFromPaste"){
@@ -9610,11 +9623,10 @@ function bkInstallMoneyKeyboardFinal(){
       }
     }
 
-    if(type === "insertText" && !/^\d+$/.test(data)){
-      return;
-    }
-
+    event.preventDefault();
+    event.stopImmediatePropagation();
     bkMoneyApplyEdit(el, type, data);
+    previous660.set(el,el.value);
 
     queueMicrotask(function(){
       try{ el.dispatchEvent(new Event("bankmoney",{bubbles:true})); }catch(e){}
@@ -9675,18 +9687,39 @@ function bkInstallMoneyKeyboardFinal(){
 
     event.stopImmediatePropagation();
 
-    var digitIndex = bkMoneyDigitIndexFromCaret(el.value, el.selectionStart == null ? el.value.length : el.selectionStart);
-    var formatted = el.value?bkMoneyFormatFromDigits(el.value):"";queueMicrotask(()=>el.dispatchEvent(new Event("bankmoney",{bubbles:true})));
-
-    if(el.value !== formatted){
-      el.value = formatted;
-      bkMoneySetCaret(el, Math.min(digitIndex, bkMoneyOnlyDigits(formatted).length));
-    }
+    if(event.isComposing||composing660.has(el))return;
+    format660(el);
   }, true);
+
+  function format660(el){
+    const raw=el.value, pos=el.selectionStart??raw.length;
+    const right=bkMoneyOnlyDigits(raw.slice(pos)).length;
+    const digits=bkMoneyOnlyDigits(raw);
+    if(digits.replace(/^0+(?=\d)/,"").length>15||/[^0-9.,]/.test(raw)){
+      el.value=previous660.get(el)||"";
+      bkMoneySetCaret(el,bkMoneyOnlyDigits(el.value).length);
+      if(digits.replace(/^0+(?=\d)/,"").length>15)alert("Limite de 15 dígitos com centavos.");
+      return;
+    }
+    const formatted=digits?bkMoneyFormatFromDigits(digits):"";
+    if(raw!==formatted){
+      el.value=formatted;
+      bkMoneySetCaret(el,Math.max(0,bkMoneyOnlyDigits(formatted).length-right));
+    }
+    previous660.set(el,formatted);
+    el.dispatchEvent(new Event("bankmoney",{bubbles:true}));
+  }
+  document.addEventListener("compositionstart",e=>{
+    if(bkMoneyIsField(e.target))composing660.add(e.target);
+  },true);
+  document.addEventListener("compositionend",e=>{
+    if(composing660.delete(e.target))format660(e.target);
+  },true);
 
   document.addEventListener("blur", function(event){
     var el = event.target;
     if(!bkMoneyIsField(el)) return;
+    if(composing660.delete(el))format660(el);
     if(el.value)el.value = bkMoneyFormatFromDigits(el.value);
   }, true);
 }
@@ -9707,6 +9740,7 @@ function bkForceLiveSummary(){
 
 document.addEventListener("input", function(ev){
   const el = ev.target;
+  if(bkMoneyIsField(el))return;
   if(!el || !el.closest || !el.closest("#screenClose, #editHistoryModal")) return;
   bkForceLiveSummary();
 }, true);
@@ -9743,7 +9777,7 @@ function moneyToNumber(value){
       if(!input) return;
       input.classList.add("money-input");
       input.setAttribute("autocomplete","off");
-      input.setAttribute("inputmode","decimal");
+      input.setAttribute("inputmode","numeric");
 
       if(!input.nextElementSibling || !input.nextElementSibling.classList?.contains("input-helper")){
         const helper = document.createElement("div");
@@ -12289,12 +12323,12 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.5.9"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.5.10"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.9",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.10",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
 document.addEventListener("input",e=>{
@@ -12756,7 +12790,7 @@ function panel650({errors,pending,reviews,edits,groups}){
  '<details class="box650"><summary>Eventos de auditoria <b>'+events.length+'</b></summary><p>Exclusões agrupadas por operação. Até 100 eventos originais. Lotes antigos próximos podem aparecer agrupados por estimativa. Totais limitados à amostra.</p>'+events.join('')+'</details></div>'+
  fold("Fechamentos com edição registrada ("+edits.length+")",edits.map(x=>'<p>'+ckEsc(x)+'</p>').join(''));
 }
-const release649="6.5.9";
+const release649="6.5.10";
 function api649(adminOnly=true){
  const uid=currentUser?.uid,role=currentProfile?.role,epoch=epoch48;
  const root="projects/"+firebaseConfig.projectId+"/databases/(default)/documents";
@@ -13030,7 +13064,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const token=await currentUser.getIdToken(),root='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
  async function post(method,body){
  const response=await net659('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.9 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.10 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return response.json()
  }
  const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
@@ -18210,13 +18244,6 @@ document.addEventListener('click',ev=>{if(ev.target.matches('.c46dialog [data-di
     document.addEventListener("DOMContentLoaded", loadSavedLoginPreference);
 
 document.addEventListener("DOMContentLoaded",()=>{ setTimeout(window.__BK_FORCE_OPEN_APP__,4500); });
-    document.addEventListener("DOMContentLoaded",()=>{
-      try{
-        window.__bkMoneyObserver = new MutationObserver(()=>normalizeExistingMoneyInputs());
-        window.__bkMoneyObserver.observe(document.body,{childList:true,subtree:true});
-      }catch(_){}
-    });
-
     // historyTodayDOMContentLoadedPatch
     document.addEventListener("DOMContentLoaded",()=>{
       ensureHistoryTodayDefault();
