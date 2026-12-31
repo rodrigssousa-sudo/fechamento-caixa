@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60300"><meta name="ck-release" content="6.3.0"><style>
+<head><meta name="ck-build" content="60302"><meta name="ck-release" content="6.3.2"><style>
 #setupNav60[hidden],#fin54 section label[hidden]{display:none!important}
 #fin54 #nav54 [data-id="6"]{grid-column:1/-1}
 #guide60{max-width:780px;margin:auto;display:grid;gap:12px;padding:4px;min-width:0}
@@ -719,6 +719,10 @@ html,body,#appShell,#appShell .screen,#appShell main,#loginScreen,#loginScreen :
 #ckDesk button,#ckPass button{border:none!important;border-radius:5px!important;min-height:44px!important;background:#155ad6!important;color:white!important;font:700 14px Inter!important;width:100%!important;margin:9px 0 0!important;cursor:pointer}
 #ckPass #ckDispute,#ckDesk button{background:#fff!important;color:#144b9e!important;border:1px solid #bdd1ec!important}
 #ckPass{width:min(440px,94vw);max-height:94dvh;overflow:auto;margin:auto;border:none;border-radius:8px;background:white;color:#112f55;padding:0;font:14px/1.5 Inter}
+#ckPass button:disabled{opacity:.55!important;cursor:wait!important}
+#screenClose #retry632[hidden]{display:none!important}
+#screenClose #retry632:not([hidden]){grid-column:1/-1!important;grid-row:3!important;min-height:44px!important}
+#ckMsg{overflow-wrap:anywhere;line-height:1.4}
 #ckPass::backdrop{background:#051d40a8;backdrop-filter:blur(5px)}
 #ckPass header{background:#0a2c57;color:white;padding:18px}
 #ckPass h2{margin:6px 0 0;font:700 22px Manrope;color:white}
@@ -8030,9 +8034,9 @@ document.addEventListener("focusout", ev=>{
           <div class="qaWrap"><div class="f5"><button type="button" id="cancel5" hidden>Cancelar edição · mantém a data original se vazia</button><label>Operação<select id="mode5"><option value="normal">Cargas e despesas</option><option value="aporte">Proprietário · aporte</option><option value="lucro">Proprietário · retirada de lucro</option><option value="venda">PPPoker · venda a prazo em ARS</option><option value="pagar">PPPoker · pagamento via RECA</option><option value="clientes">Recursos de clientes · saldo total</option></select></label>
 <label id="sourceBox5">Origem da carga<select id="source5"><option value="">Selecione se houver carga</option><option value="reca">RECA · transferência interna</option><option value="externa" hidden>Conta externa da empresa · histórico</option><option value="pessoal">Aporte pessoal</option><option value="prazo">PPPoker · fichas a prazo</option><option value="fiado_ganamos">Ganamos · carga a prazo</option></select></label>
 <label id="amountBox5" hidden><span id="amountTitle62">Valor em ARS</span><input id="amount5" inputmode="decimal" placeholder="0,00"></label>
-<label>Referência única<input id="ref5" maxlength="48" placeholder="Ex. REC-3012-001" autocomplete="off"></label>
-<small>Data e hora automáticas em UTC−3 quando vazias. Use a mesma referência se repetir uma tentativa. Para outra operação, informe uma nova.</small><small id="note5"></small></div>
-<div class="qaGrid"><div class="qaGroup"><div class="qaHead"><b>Poker</b><span>1 ficha = $ 400</span></div><div class="field"><label for="quickCargaPoker">Fichas</label><input id="quickCargaPoker" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickCargaPokerDestino">Destino</label><select id="quickCargaPokerDestino"><option value="suprema">Suprema</option><option value="pppoker">PPPoker</option></select></div></div><div class="qaGroup"><div class="qaHead"><b>Cassino</b><span>Entrada</span></div><div class="field"><label for="quickCargaCasino">Valor em ARS</label><input id="quickCargaCasino" class="money-input" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickCargaCasinoDestino">Destino</label><select id="quickCargaCasinoDestino"><option value="ganamos">Ganamos</option><option value="ganamosParaguai">Ganamos Paraguai</option><option value="stargame">Stargame</option></select></div></div><div class="qaGroup"><div class="qaHead"><b>Retirada</b><span>Saída</span></div><div class="field"><label for="quickRetiradaCaixa">Valor em ARS</label><input id="quickRetiradaCaixa" class="money-input" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickRetiradaTipo">Categoria</label><select id="quickRetiradaTipo"><option value="" disabled selected>Selecione</option><option value="salario">Salário</option><option value="taxa_banco">Taxa banco</option><option value="live">Live</option><option value="whatsapp_api">WhatsApp API</option><option value="bonus">Bônus</option><option value="custo_operacional">Custo operacional</option><option value="gastos_extras">Gastos extras</option></select></div></div></div><div class="qaInfo"><div class="field"><label for="quickAdjustmentDate">Data</label><input title="Em branco usa a data atual" id="quickAdjustmentDate" type="date" /></div><div class="field"><label for="quickAdjustmentTime">Hora</label><input id="quickAdjustmentTime" type="time" /></div><div class="field"><label for="quickCargaOperador">Responsável</label><input id="quickCargaOperador" placeholder="Nome" /></div><div class="field"><label for="quickCargaMotivo">Justificativa (opcional)</label><input id="quickCargaMotivo" placeholder="Ex. Pagamento de dezembro" /></div></div><div id="supplierHint62" role="status" hidden style="white-space:pre-line;background:#eef5ff;color:#123769;padding:14px;font:500 15px/1.5 system-ui"></div><div class="qaFoot"><span>O ajuste gera um registro separado no histórico e preserva os fechamentos anteriores.</span><button id="quickChargeBtn" type="button" class="btn full">Salvar ajuste</button></div></div>
+<label>Referência única<input id="ref5" maxlength="48" placeholder="Automática ao salvar" autocomplete="off"></label>
+<small>Horário automático em UTC−3. Em caso de dúvida, confira o histórico e mantenha a referência da tentativa.</small><small id="note5"></small></div>
+<div class="qaGrid"><div class="qaGroup"><div class="qaHead"><b>Poker</b><span>1 ficha = $ 400</span></div><div class="field"><label for="quickCargaPoker">Fichas</label><input id="quickCargaPoker" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickCargaPokerDestino">Destino</label><select id="quickCargaPokerDestino"><option value="suprema">Suprema</option><option value="pppoker">PPPoker</option></select></div></div><div class="qaGroup"><div class="qaHead"><b>Cassino</b><span>Entrada</span></div><div class="field"><label for="quickCargaCasino">Valor em ARS</label><input id="quickCargaCasino" class="money-input" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickCargaCasinoDestino">Destino</label><select id="quickCargaCasinoDestino"><option value="ganamos">Ganamos</option><option value="ganamosParaguai">Ganamos Paraguai</option><option value="stargame">Stargame</option></select></div></div><div class="qaGroup"><div class="qaHead"><b>Retirada</b><span>Saída</span></div><div class="field"><label for="quickRetiradaCaixa">Valor em ARS</label><input id="quickRetiradaCaixa" class="money-input" inputmode="decimal" placeholder="0,00" /></div><div class="field"><label for="quickRetiradaTipo">Categoria</label><select id="quickRetiradaTipo"><option value="" disabled selected>Selecione</option><option value="salario">Salário</option><option value="taxa_banco">Taxa banco</option><option value="live">Live</option><option value="whatsapp_api">WhatsApp API</option><option value="bonus">Bônus</option><option value="custo_operacional">Custo operacional</option><option value="gastos_extras">Gastos extras</option></select></div></div></div><div class="qaInfo"><div class="field"><label for="quickAdjustmentDate">Data</label><input title="Em branco usa a data atual" id="quickAdjustmentDate" type="date" /></div><div class="field"><label for="quickAdjustmentTime">Hora</label><input id="quickAdjustmentTime" type="time" /></div><div class="field"><label for="quickCargaOperador">Responsável</label><input id="quickCargaOperador" placeholder="Usuário conectado" /></div><div class="field"><label for="quickCargaMotivo">Justificativa (opcional)</label><input id="quickCargaMotivo" placeholder="Ex. Pagamento de dezembro" /></div></div><button type="button" class="btn" id="config631" hidden>Configurar fornecedores</button><div id="supplierHint62" role="status" hidden style="white-space:pre-line;background:#eef5ff;color:#123769;padding:14px;font:500 15px/1.5 system-ui"></div><div class="qaFoot"><span>O ajuste gera um registro separado no histórico e preserva os fechamentos anteriores.</span><button id="quickChargeBtn" type="button" class="btn full">Salvar ajuste</button></div></div>
         </div>
       </div>
 
@@ -8114,7 +8118,7 @@ document.addEventListener("focusout", ev=>{
           <div class="card-title"><h2>Retiradas</h2><button id="toggleOutflowBtn" class="small-btn">Abrir</button></div>
           <div id="outflowPanel" class="admin-create-panel">
             <button id="addOutflowBtn" class="small-btn" style="margin-bottom:10px;">+ Adicionar retirada</button>
-            <p style="font:14px/1.5 system-ui;color:#435a70">Saídas da RECA · registre apenas pagamentos que ainda não foram lançados. Carga Ganamos aqui significa pagamento de uma carga anterior.</p><div id="outflowList" class="dynamic-list"></div>
+            <p style="font:14px/1.5 system-ui;color:#435a70">Saídas da RECA · registre apenas pagamentos que ainda não foram lançados. Pagar Ganamos quita uma dívida anterior, sem adicionar fichas.</p><div id="outflowList" class="dynamic-list"></div>
           </div>
         </div>
       </div>
@@ -8150,7 +8154,7 @@ document.addEventListener("focusout", ev=>{
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
           <button id="clearClosingBtn" class="btn secondary full">Limpar</button>
-          <div role="status" id="ckState47" style="grid-column:1/-1;color:#163e65"></div><button id="saveClosingBtn" class="btn full">Revisar fechamento</button>
+          <div role="status" id="ckState47" style="grid-column:1/-1;color:#163e65"></div><button id="retry632" type="button" class="btn" hidden>Sincronizar novamente</button><button id="saveClosingBtn" class="btn full">Revisar fechamento</button>
         </div>
         </div>
       </div>
@@ -8354,7 +8358,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.3.0</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.3.2</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -10413,7 +10417,7 @@ function price62(c,bp){
 }
 function percent62(n){return (n/100).toLocaleString('pt-BR',{maximumFractionDigits:2})+"%"}
 function checkCfg62(){
- if(!synced62||!cfg62)throw Error("Solicite ao ADMIN a configuração de Fornecedores ou aguarde a sincronização.");
+ if(!synced62||!cfg62)throw Error("Aguarde a sincronização. Se o aviso continuar, o ADMIN deve abrir Gestão financeira → Fornecedores e conferir os saldos iniciais. Não repita a saída.");
  return cfg62
 }
 function amounts62(records,config){
@@ -10477,10 +10481,17 @@ function summary62(events){
  const c=checkCfg62(),r=manage58()&&log62&&amounts62(log62,c);
  return Object.entries(events).map(([k,e])=>[companies62[k]+" · "+e.kind,e.bp?"Custo "+percent62(e.bp)+" · "+formatMoney(e.cost/100):"",e.paid?"Saída RECA "+formatMoney(e.paid/100):"",manage58()?(r?"Em aberto "+formatMoney(r[k]/100)+" → "+formatMoney((r[k]+e.cost-e.paid)/100):"Saldo em conferência"):""].filter(Boolean).join("\n")).join("\n\n")
 }
+$("config631").onclick=()=>{if(isAdmin())bank54.open(7)};
 function preview62(){
+ $("config631").hidden=!(isAdmin()&&synced62&&!cfg62);
  const el=$("supplierHint62");if(!el)return;
  el.hidden=true;el.textContent="";
  if(!manage58())return;
+ const payment=!!providers61[$("quickRetiradaTipo").value]&&$("mode5").value==="normal";
+ const withoutLoads=payment&&["quickCargaPoker","quickCargaCasino"].every(id=>!moneyToNumber($(id).value));
+ $("sourceBox5").hidden=$("mode5").value!=="normal"||withoutLoads;
+ $("quickChargeBtn").textContent=withoutLoads?"Registrar pagamento":"Salvar ajuste";
+ if(withoutLoads)$("note5").textContent="Pagamento pela RECA. Não gera nova carga. Não repita no fechamento.";
  try{
  const f=raw62(true),snap=f.snapshot62;
  if(snap){el.textContent=summary62(snap.events);el.hidden=false}
@@ -10516,7 +10527,7 @@ function companion63(root,id,d){
  {update:{name:root+"/audit_logs/supply63_"+id,fields:ckEncode(audit).mapValue.fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:"createdAt",setToServerValue:"REQUEST_TIME"}]}
  ]
 }
-const providers61={carga_ganamos:"Carga Ganamos",liquidacao_pp:"Pago PPPoker",pago_suprema:"Pago Suprema"};
+const providers61={carga_ganamos:"Pagar Ganamos",liquidacao_pp:"Pago PPPoker",pago_suprema:"Pago Suprema"};
 const labels61={salario:"Salário",bonus:"Bônus",custo_operacional:"Custo operacional",taxa_banco:"Taxa banco",...providers61,gastos_extras:"Custo extra"};
 function options61(select,old="",close=false){
  select.replaceChildren(new Option("Selecione a categoria",""));
@@ -12179,7 +12190,15 @@ function ckExact(t){
  return Number(total)/100;
 }
 function ckLast(){return bkSortHistoryDesc([...calculationHistory()]).find(x=>!isAdjustmentItem(x))}
-const ckTime=x=>x?.toMillis?.()|| (x?new Date(x).getTime():0);
+// Compare REST dates at the same precision as Firestore Timestamp.toMillis().
+function ckTime(x){
+ if(typeof x?.toMillis==="function")return x.toMillis();
+ if(typeof x==="string"){
+  const m=x.match(/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.(\d{1,9})(Z|[+-]\d\d:\d\d)$/);
+  if(m)return Date.parse(m[1]+m[3])+Number(m[2].padEnd(9,"0"))/1e6;
+ }
+ return x?new Date(x).getTime():0
+}
 const ckKey=x=>[x?.id,ckTime(x?.editedAt),x?.turno?.saldoLiquido,x?.turno?.baseOperacional,...ckKeys.map(k=>x?.turno?.[k])].join('|');
 function ckStamp(){return [currentUser?.uid,ckKey(ckLast()),baseForNextClosing(),historyCache[0]?.id].join(':')}
 const ckEsc=x=>escapeHtml(String(x??''));
@@ -12202,12 +12221,12 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.3.0"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.3.2"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.3.0",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.3.2",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
 document.addEventListener("input",e=>{
@@ -12305,7 +12324,7 @@ function phase48(label,group){
  if(el)el.textContent=label;
  if(group==="history")setGlobalLoading(true,label,"Aguarde a resposta do servidor. Não repita a operação.");
 }
-function ckReset(){reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
+function ckReset(){++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
  epoch48++;watch48?.();watch48=null;result48="";busy48=false;
  $("ckState47").textContent=revoked48||"Aguardando sincronização";
  historyUnsubscribe?.();systemUnsubscribe?.();historyUnsubscribe=systemUnsubscribe=null;
@@ -12315,12 +12334,42 @@ function ckReset(){reset62();dirtyOther601=false;reason601="";$("msg601")?.remov
  ckStop?.();ckStopAdmin?.();ckStop=ckStopAdmin=null;ckSource=ckReceived=ckDraft=null;ckWatch='';ckFeed=[];ckError='';ckAdminError=ckOnline=false;
  $('ckDesk').replaceChildren();$('ckPass').close();fecharModalFechamento();
 }
+let passGeneration632=0, historyGeneration632=0, passView632=null;
+function invalidatePass632(){
+ ++passGeneration632;
+ ckStop?.();ckStop=null;ckWatch="";ready47=false;ckError="";
+}
+function resync632(){
+ if(!currentUser||!currentProfile||revoked48||!navigator.onLine)return;
+ draft47();ckOnline=false;invalidatePass632();ckDeskRender();startHistoryRealtimeListener();
+}
+function syncPassView632(){
+ const dlg=$("ckPass"), v=passView632;
+ if(!dlg?.open||!v||!currentUser)return;
+ const msg=$("ckMsg"), take=$("ckTake"), dispute=$("ckDispute");
+ const synced=!!(navigator.onLine&&ckOnline&&ready47&&!ckError);
+ const changed=ckOnline&&v.stamp!==ckStamp();
+ if(!ckBusy && synced && !changed && ckReceived && !v.received){
+  const note=$("ckIssue")?.value;
+  ckPassOpen(false);
+  if(note)$("ckMsg").textContent="O turno já foi recebido. Observação não enviada: "+note;
+  return;
+ }
+ if(take)take.disabled=ckBusy||!!ckReceived||!synced||changed;
+ if(dispute)dispute.disabled=ckBusy||!!ckReceived||!synced||changed;
+ if(ckBusy||!msg)return;
+ if(changed||!synced){
+  msg.dataset.waiting="1";
+  msg.textContent=changed?"A entrega mudou. Feche esta janela e confira a nova entrega.":ckError||"Aguardando a confirmação do servidor. Seus dados continuam nesta tela.";
+ }else if(msg.dataset.waiting){delete msg.dataset.waiting;msg.textContent=""}
+}
 function ckListen(){restore47();
  const last=ckLast(),key=currentUser?.uid+'|'+last?.id;
  if(!currentUser||!currentProfile||currentProfile.approved===false||currentProfile.blocked)return;
  if(key!==ckWatch){
   ready47=false;exc47=null;ckStop?.();ckWatch=key;ckReceived=null;ckError='';
-  if(last)ckStop=onSnapshot(doc(db,'handoffs',last.id),{includeMetadataChanges:true},d=>{if(key!==ckWatch)return;ready47=!d.metadata?.fromCache&&!d.metadata?.hasPendingWrites;ckReceived=d.exists()?d.data():null;ckError='';ckDeskRender()},()=>{if(key===ckWatch){ckError='Sem acesso à passagem no Firebase.';ckDeskRender()}});
+  const generation=++passGeneration632;
+  if(last)ckStop=onSnapshot(doc(db,'handoffs',last.id),{includeMetadataChanges:true},d=>{if(generation!==passGeneration632||key!==ckWatch)return;ready47=!d.metadata?.fromCache&&!d.metadata?.hasPendingWrites;if(ready47)ckReceived=d.exists()?d.data():null;ckError='';ckDeskRender()},()=>{if(generation===passGeneration632&&key===ckWatch){ready47=false;ckError='Sem acesso à passagem no Firebase.';ckDeskRender()}});
  }
  if(manage58()&&!ckStopAdmin)ckStopAdmin=onSnapshot(query(collection(db,'handoffs'),orderBy('receivedAt','desc'),limit(100)),snap=>{ckFeed=snap.docs.map(d=>({id:d.id,...d.data()}));ckAdminError=false;ckDeskRender()},()=>{ckAdminError=true;ckDeskRender()});
  ckDeskRender()
@@ -12369,6 +12418,7 @@ function desk56(){
  box.prepend(head,more);
  for(const d of box.querySelectorAll("details")){const k=d===box.querySelector("details")?"position":"notes";d.open=box.dataset[k]==="open";d.ontoggle=()=>{if(d.isConnected)box.dataset[k]=d.open?"open":"closed"}}
  const exception=$("exception47");if(exception){const wrap=document.createElement("details");wrap.innerHTML="<summary>Exceção administrativa</summary>";box.append(wrap);wrap.append(exception)}
+ if(!sync&&navigator.onLine){const retry=document.createElement("button");retry.type="button";retry.textContent="Sincronizar novamente";retry.onclick=resync632;more.append(retry)}
  const close=document.querySelector("#screenHome .cktitle button");if(close){close.textContent=locked&&last?"Abrir fechamento":"＋ Fechar turno"}
  const hint=$("turn56");hint.textContent=locked?(sync&&own&&!r?"Você já entregou o turno. Aguarde o próximo operador.":pending?"Confira e receba a entrega antes de concluir.":locked):"Informe os quatro saldos. Use 0 para um saldo zerado.";
  const check=$("review56");check.hidden=!last||!locked;check.textContent=pending?"Conferir entrega":"Ver passagem";check.onclick=()=>ckPassOpen(false);
@@ -12385,7 +12435,12 @@ for(const [i,k] of ckKeys.entries()){
 $("back56").onclick=()=>showScreen("Home");
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("sideDrawer").classList.contains("active")&&!document.querySelector("dialog[open]")){closeSideDrawer();$("sideMenuBtn").focus()}});
 
-function ckDeskRender(){if(!manage58())bank54.end();
+function ckDeskRender(){
+ syncPassView632();
+ const retry=$("retry632");
+ retry.hidden=!currentUser||!navigator.onLine||!!(ckOnline&&(!ckLast()||ready47)&&!ckError);
+ retry.onclick=resync632;
+ if(!manage58())bank54.end();
  $("ckState47").textContent=revoked48||gate47()||result48||"Base sincronizada · confira os saldos antes de confirmar";
  if(!manage58())$("ledger5").close();
  if($("ledger5").open)ledger5();
@@ -12418,34 +12473,35 @@ function ckDeskRender(){if(!manage58())bank54.end();
  if($('exception47'))$('exception47').onclick=()=>{
  if(!manage58()||!ckOnline)return;
  const reason=prompt("Exceção administrativa. Informe o motivo para assumir este fechamento sem o aceite regular.")?.trim();
- if(!reason||reason.length>600)return alert("Informe um motivo de até 600 caracteres.");
+ if(!reason||reason.length<5||reason.length>600)return alert("Informe um motivo de 5 a 600 caracteres.");
  exc47={stamp:ckStamp(),receiver:ckReceived?.receiverUid||"",reason};ckDeskRender()
  }
 }
 function ckPassOpen(contest){
  const last=ckLast(),r=ckReceived;if(!last)return;
  const stamp=ckStamp(),t=last.turno||{},uid=currentUser.uid,base=baseForNextClosing(),dlg=$('ckPass');
- const own=(last.createdBy||t.operadorUid)===uid;
+ const own=(last.createdBy||t.operadorUid)===uid;passView632={stamp,received:!!r};
  dlg.innerHTML='<header><strong>Central King Bank</strong><button id="ckExit" aria-label="Fechar">×</button><h2>'+(contest?'Informar divergência':r?'Passagem registrada':'Receber turno')+'</h2></header><article>'+
  ckLine('Entrega',last.operadorName||t.operadorName)+ckLine('Fechamento',formatDateTimeSP(t.closingDate))+
  '<div class="ckAmount">Base de abertura · ARS<b>'+ckEsc(formatMoney(base))+'</b></div>'+
  ckKeys.map((k,i)=>ckLine(ckNames[i],formatMoney(moneyToNumber(t[k])*(i===1||i===2?400:1)))).join('')+ckLine('Pendentes',formatMoney(t.pendentesTotal||0))+ckLine('Retiradas',formatMoney(t.saidasTotal||0))+ckLine('Diferença na entrega',formatMoney(last.diff||0))+
  (r?ckLine('Recebido por',r.receiver)+ckLine('Base no aceite',formatMoney(r.base))+ckLine('Recebimento',r.receivedAt?formatDateTimeSP(new Date(ckTime(r.receivedAt))):'Sincronizando')+(r.issue?'<p class="ckAlert">'+ckEsc(r.issue)+'</p>':'')+(ckKey(last)!==r.version?'<p class="ckAlert">Valores editados após o aceite. A base atual segue o histórico atualizado.</p>':''):
  own?'<p>Aguardando conferência do próximo operador.</p>':ckError?'<p>'+ckEsc(ckError)+'</p>':contest?'<label>O que não confere?<textarea id="ckIssue" maxlength="600" placeholder="Conta, valor encontrado e motivo"></textarea></label><p>A base registrada será mantida. A gestão receberá a contestação.</p><button id="ckTake">Assumir e contestar</button>':'<p>Confira os saldos nas plataformas antes de assumir.</p><button id="ckTake">Conferi e assumo o turno</button><button id="ckDispute">Informar divergência</button>')+
- '<p id="ckMsg" role="status"></p></article>';
+ '<p id="ckMsg" role="status" aria-live="polite"></p></article>';
  $('ckExit').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();
+ syncPassView632();
  if($('ckDispute'))$('ckDispute').onclick=()=>ckPassOpen(true);
  if($('ckTake'))$('ckTake').onclick=async()=>{
- if(ckBusy||ckReceived||own)return;
+ if(ckBusy||ckReceived||own){syncPassView632();return}
  if(!ready47||!ckOnline||!navigator.onLine||ckError){$('ckMsg').textContent="Aguarde a confirmação da conexão.";return}
  const issue=$('ckIssue')?.value.trim()||'';
  if(contest&&!issue){$('ckMsg').textContent='Descreva a divergência.';return}
  if(stamp!==ckStamp()){dlg.close();alert('A entrega mudou. Confira novamente.');return}
- ckBusy=true;$('ckTake').disabled=true;
+ const passEpoch=epoch48;ckBusy=true;syncPassView632();
  const data={closingId:last.id,deliveredBy:last.createdBy||t.operadorUid||'',operator:last.operadorName||t.operadorName||'',receiver:profileName(),receiverUid:uid,base,version:ckKey(last),issue,status:issue?'contested':'accepted',amounts:ckKeys.map(k=>moneyToNumber(t[k]))};
- try{await ckWrite('handoffs',last.id,data,stamp,'receivedAt');dlg.close();await addAudit('handoff',last.id+' · '+data.status);alert(issue?'Turno assumido com contestação registrada.':'Turno recebido com sucesso.')}
- catch(e){if($('ckMsg'))$('ckMsg').textContent=e.message}
- finally{ckBusy=false;if($('ckTake'))$('ckTake').disabled=false}
+ try{await ckWrite('handoffs',last.id,data,stamp,'receivedAt');if(passEpoch!==epoch48)return;dlg.close();if(!ckReceived&&ckLast()?.id===last.id){invalidatePass632();ckListen()}await addAudit('handoff',last.id+' · '+data.status);alert(issue?'Turno assumido com contestação registrada.':'Turno recebido com sucesso.')}
+ catch(e){if(passEpoch===epoch48&&$('ckMsg')){$('ckMsg').textContent="Recebimento não confirmado · "+e.message;$('ckMsg').scrollIntoView({block:"nearest"})}}
+ finally{if(passEpoch===epoch48){ckBusy=false;syncPassView632()}}
  };
 }
 // A API REST usa a sessão atual e as mesmas regras do Firestore. Não há chave de serviço.
@@ -12462,9 +12518,13 @@ function ckDecode(v){
  if(v.integerValue!=null)return Number(v.integerValue);
  return Object.values(v)[0]
 }
+function unique631(){
+ if(crypto.randomUUID)return crypto.randomUUID();
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("")
+}
 async function ckWrite(group,id,data,stamp,dateField){
  if(busy48||revoked48||!currentUser)throw Error(revoked48||"Operação em andamento. Aguarde.");
- const epoch=epoch48,nonce=crypto.randomUUID();
+ const epoch=epoch48,nonce=unique631();
  busy48=true;result48="";
  try{
  for(let attempt=0;attempt<2;attempt++){
@@ -12490,7 +12550,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const token=await currentUser.getIdToken(),root='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
  async function post(method,body){
  const response=await fetch('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.3.0 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico."),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.3.2 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return response.json()
  }
  const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
@@ -12584,7 +12644,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
   const name=(group==="history"?fields.operadorName:fields.receiver)?.stringValue||"outro responsável";
   throw Error((group==="history"?"Turno já encerrado por ":"Turno já recebido por ")+name+". Consulte o histórico.");
  }
- if(err.http48===403)throw err;
+ if([400,401,403,429].includes(err.http48))throw err;
  if(row?.missing===write.update.name&&err.http48===409)throw Object.assign(Error("Nenhum registro confirmado. Valores preservados. Confira a base antes de tentar novamente."),{retry48:true});
  throw Error("Resultado ainda não confirmado. Consulte o histórico antes de repetir.");
  }
@@ -12871,7 +12931,7 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
     }
 
     async function saveClosing(){
-      if(savingClosing) return;const stop47=gate47();if(stop47){alert(stop47);showScreen("Home");return}
+      if(savingClosing) return;const stop47=gate47();if(stop47){draft47();if(navigator.onLine&&ready47&&ckOnline&&!ckError&&ckLast()&&!ckReceived){ckPassOpen(false);return} alert(stop47);return}
       savingClosing = true;
 
       try{
@@ -13491,6 +13551,7 @@ function totals5(){
  if(cfg62&&log62)debt=amounts62(log62,cfg62).pp;return {debt,clients,capital,profit}
 }
 function raw62(preview=false){
+ if(!preview&&!editing5&&!$("ref5").value.trim())$("ref5").value="CK-"+unique631().toUpperCase();
  const f=base62(preview);
  if(editing5&&["venda","pagar"].includes(f.mode))throw Error("Este lançamento é anterior à abertura. Não altere dívidas anteriores pelo ajuste.");
  return evt62(f,$("quickRetiradaTipo").value,$("quickCargaPokerDestino").value,$("quickCargaCasinoDestino").value)
@@ -16681,11 +16742,11 @@ input:focus{
 
     function generateBankPdfReport(){ const items=$("reportStart")?getReportItems():visibleHistory(); const win=window.open("","_blank"); if(!win) return alert("Permita pop-ups para gerar o PDF."); win.document.open(); win.document.write(buildBankPdfHtml(items)); win.document.close(); setTimeout(()=>{win.focus();win.print();},500); }
 
-    function startHistoryRealtimeListener(){ if(historyUnsubscribe) historyUnsubscribe(); const qh=query(collection(db,"history"),orderBy("submittedAt","desc"),limit(HISTORY_DEFAULT_LOAD_LIMIT)); historyUnsubscribe=onSnapshot(qh,{includeMetadataChanges:true},snap=>{ckOnline=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;historyCache=snap.docs.map(d=>({id:d.id,...d.data()})); ckListen();hideNotice("appNotice"); renderAll("data"); scheduleInitialCashAlert("history");
+    function startHistoryRealtimeListener(){ const generation=++historyGeneration632;if(historyUnsubscribe) historyUnsubscribe(); const qh=query(collection(db,"history"),orderBy("submittedAt","desc"),limit(HISTORY_DEFAULT_LOAD_LIMIT)); historyUnsubscribe=onSnapshot(qh,{includeMetadataChanges:true},snap=>{if(generation!==historyGeneration632)return;ckOnline=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;if(!ckOnline){ckDeskRender();return}historyCache=snap.docs.map(d=>({...d.data(),id:d.id})); ckListen();hideNotice("appNotice"); renderAll("data"); scheduleInitialCashAlert("history");
         // renderHistoryVisibilityPatch
         if(isScreenActive("History")) renderHistory();
         forceRenderHistorySoon();
-        if(isScreenActive("History")) renderHistory();},error=>{ckOnline=false;draft47();ckDeskRender();console.warn("History permission/listener:",error); showNotice("appNotice",friendlyError(error),"error"); historyCache=[]; renderAll("data");
+        if(isScreenActive("History")) renderHistory();},error=>{if(generation!==historyGeneration632)return;ckOnline=false;draft47();ckDeskRender();console.warn("History permission/listener:",error); showNotice("appNotice",friendlyError(error),"error");
         forceRenderHistorySoon();
         if(isScreenActive("History")) renderHistory();}); }
     function startSystemRealtime(){
@@ -17455,8 +17516,8 @@ function initDate(){ if($("closingDate")) $("closingDate").value = localInputSP(
       console.table(tests);
       return tests;
     }
-    window.addEventListener("offline",()=>{ckOnline=false;ckDeskRender()});
-window.addEventListener("online",()=>{if(currentUser&&currentProfile?.approved)startHistoryRealtimeListener()});
+    window.addEventListener("offline",()=>{draft47();ckOnline=false;ready47=false;ckDeskRender()});
+window.addEventListener("online",resync632);
 document.addEventListener("input",ev=>{if(!ckDraft&&ev.target.closest("#screenClose"))ckBegin()},true);
 document.addEventListener("bankmoney",ev=>{if(!ckDraft&&ev.target.closest("#screenClose"))ckBegin()},true);
 ckKeys.forEach((k,i)=>$(k)?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(i<3)$(ckKeys[i+1]).focus();else{$(k).blur();$("saveClosingBtn").scrollIntoView({block:"center"})}}}));
