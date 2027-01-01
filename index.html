@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60513"><meta name="ck-release" content="6.5.13"><script>
+<head><meta name="ck-build" content="60514"><meta name="ck-release" content="6.5.14"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.13</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.14</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -11112,7 +11112,7 @@ function ck46Goal(view,done,remaining){
  if(until659||checking659||ckError||!ckOnline||!ready47||!navigator.onLine)return "Sincronizar";
  if(ckReceived)return ckReceived.receiverUid===currentUser.uid?"Ver meu turno":"Ver passagem";
  if((last.createdBy||last.turno?.operadorUid)===currentUser.uid)return "Ver entrega";
- return "Assumir turno"
+ return "Ver entrega"
 }
 function syncAlert641(){
  const modal=$("openDiffAlert"),button=$("receive641");
@@ -12332,12 +12332,12 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.5.13"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.5.14"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.13",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.14",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
 async function latest601(){
@@ -12351,7 +12351,7 @@ async function latest601(){
  return Number(m[1])
  }finally{clearTimeout(end)}
 }
-// 6.5.13: no reload from a submit handler. Only an idle, clean view can navigate.
+// 6.5.14: no reload from a submit handler. Only an idle, clean view can navigate.
 let pending6511=0, checked6511=0, interaction6511=0, timer6511=0, quick6511=false, login6511=false, authReady6511=false;
 function later6511(){
  clearTimeout(timer6511);
@@ -12514,7 +12514,7 @@ function gate47(){if(revoked48)return revoked48;
  const prev=ckLast();if(!prev)return "Aguarde a sincronização do último fechamento para conferir os saldos.";
  if(!ready47||ckError)return ckError||"Aguarde a confirmação da passagem.";
  if(ckReceived?.receiverUid===currentUser.uid&&ckReceived.closingId===prev.id&&ckReceived.version===ckKey(prev))return "";
- return ckReceived?(ckReceived.version!==ckKey(prev)?"Base alterada após o aceite. Solicite revisão administrativa.":"Este turno pertence a "+ckReceived.receiver+"."):"Recebimento obrigatório. Confira a entrega na visão geral.";
+ return ckReceived?(ckReceived.version!==ckKey(prev)?"Base alterada após o aceite. Solicite revisão administrativa.":"Este turno pertence a "+ckReceived.receiver+"."):"O turno precisa ser confirmado pelo servidor. Confira a passagem.";
 }
 
 let watch48=null,epoch48=0,revoked48="",notice48="",result48="",busy48=false;
@@ -12647,7 +12647,7 @@ function desk56(){
  const admin=isAdmin(),sup=!admin&&isSupervisor(),last=ckLast(),r=ckReceived,own=last&&(last.createdBy||last.turno?.operadorUid)===currentUser.uid;
  const sync=state659()==="Sincronizado",locked=gate47(),other=r&&r.receiverUid!==currentUser.uid;
  const title=!sync?"Conferindo conexão":!last?"Primeiro turno":!locked?"Turno em andamento":r&&r.version!==ckKey(last)?"Entrega alterada":other?"Turno com "+r.receiver:own?"Aguardando o próximo operador":"Confira a entrega";
- const message=!sync?((until659||!navigator.onLine||checking659)?hint659():ckError||"Aguarde a sincronização para confirmar valores."):!last?(locked||"Preencha os saldos para registrar a primeira base."):!locked?(r?.issue?"Divergência registrada. Revise os saldos do turno.":"Confira os quatro saldos antes de fechar."):r?locked:own?"Caixa fechado. O próximo funcionário deve conferir os saldos e assumir o novo turno.":"Confirme os saldos recebidos ou informe uma divergência.";
+ const message=!sync?((until659||!navigator.onLine||checking659)?hint659():ckError||"Aguarde a sincronização para confirmar valores."):!last?(locked||"Preencha os saldos para registrar a primeira base."):!locked?(r?.issue?"Divergência registrada. Revise os saldos do turno.":"Confira os quatro saldos antes de fechar."):r?locked:own?"Caixa fechado. O próximo funcionário deve conferir os saldos e assumir o novo turno.":"O primeiro saldo digitado em Fechar turno inicia seu turno.";
  const pending=last&&!r&&!own&&sync;
  const head=document.createElement("div");head.className="head56";
  head.innerHTML='<div class="line56"><span>'+(preview58?"Visão de operador":role56())+'</span><small class="'+(sync?'ok56':'wait56')+'">'+state659()+'</small></div><strong>'+ckEsc(title)+'</strong><p>'+ckEsc(message)+'</p>';
@@ -12656,7 +12656,7 @@ function desk56(){
  const more=document.createElement("div");more.className="short56";
  const go=(k,label)=>{if(!route56(k))return;const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.go56=k;b.onclick=()=>{if(route56(k))showScreen(k)};more.append(b)};
  const pass=$("ckOpenPass");
- if(pass){pass.textContent=pending?"Conferir e assumir turno":r?"Ver passagem":"Ver entrega";pass.classList.toggle("primary56",!!pending);more.append(pass)}
+ if(pass){pass.textContent=pending?"Conferir entrega":r?"Ver passagem":"Ver entrega";pass.classList.toggle("primary56",!!pending);more.append(pass)}
  if(admin||sup){for(const id of ["open54","open5"]){const b=$(id);if(b){b.classList.toggle("primary56",id==="open54"&&!pending);more.append(b)}}if(admin)go("Admin","Usuários")}
  if(sup){go("History","Histórico");go("Reports","Relatórios");go("Ranking","Ranking");go("Goals","Meta mensal")}
  else if(!admin)go("History","Histórico");
@@ -12665,7 +12665,7 @@ function desk56(){
  for(const d of box.querySelectorAll("details")){const k=d===box.querySelector("details")?"position":"notes";d.open=box.dataset[k]==="open";d.ontoggle=()=>{if(d.isConnected)box.dataset[k]=d.open?"open":"closed"}}
  if(!sync&&navigator.onLine){const retry=document.createElement("button");retry.type="button";retry.disabled=!!delay659()||checking659;retry.textContent=delay659()?"Aguarde para tentar novamente":checking659?"Verificando…":"Sincronizar novamente";retry.onclick=resync632;more.append(retry)}
  const close=document.querySelector("#screenHome .cktitle button");if(close){close.textContent=locked&&last?"Abrir fechamento":"＋ Fechar turno"}
- const hint=$("turn56");hint.textContent=locked?(sync&&own&&!r?"Você já entregou o turno. Aguarde o próximo operador.":pending?"Confira e receba a entrega antes de concluir.":locked):"Informe os quatro saldos. Use 0 para um saldo zerado.";
+ const hint=$("turn56");hint.textContent=locked?(sync&&own&&!r?"Você já entregou o turno. Aguarde o próximo operador.":pending?"Ao digitar o primeiro saldo, você assume o turno automaticamente.":locked):"Informe os quatro saldos. Use 0 para um saldo zerado.";
  const check=$("review56");check.hidden=!last||!locked;check.textContent=pending?"Conferir entrega":"Ver passagem";check.onclick=()=>ckPassOpen(false);
 }
 for(const [i,k] of ckKeys.entries()){
@@ -12832,7 +12832,7 @@ function panel650({errors,pending,reviews,edits,groups}){
  '<details class="box650"><summary>Eventos de auditoria <b>'+events.length+'</b></summary><p>Exclusões agrupadas por operação. Até 100 eventos originais. Lotes antigos próximos podem aparecer agrupados por estimativa. Totais limitados à amostra.</p>'+events.join('')+'</details></div>'+
  fold("Fechamentos com edição registrada ("+edits.length+")",edits.map(x=>'<p>'+ckEsc(x)+'</p>').join(''));
 }
-const release649="6.5.13";
+const release649="6.5.14";
 function api649(adminOnly=true){
  const uid=currentUser?.uid,role=currentProfile?.role,epoch=epoch48;
  const root="projects/"+firebaseConfig.projectId+"/databases/(default)/documents";
@@ -13106,7 +13106,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const token=await currentUser.getIdToken(),root='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
  async function post(method,body){
  const response=await net659('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.13 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.14 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return response.json()
  }
  const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
@@ -13574,8 +13574,40 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
       }
     }
 
+let receiving514=null;
+function start514(){
+ if(receiving514)return receiving514;
+ const last=ckLast(),uid=currentUser?.uid;
+ if(!uid||!last||ckReceived||ckBusy||busy48||revoked48||!ready47||ckError||!ckOnline||!navigator.onLine||until659||checking659||
+ (last.createdBy||last.turno?.operadorUid)===uid||(ckDraft&&ckSource!==last.id))return;
+ const stamp=ckStamp(),epoch=epoch48,t=last.turno||{},base=baseForNextClosing(),issue="";
+  const data={closingId:last.id,deliveredBy:last.createdBy||t.operadorUid||'',operator:last.operadorName||t.operadorName||'',receiver:profileName(),receiverUid:uid,base,version:ckKey(last),issue,status:issue?'contested':'accepted',amounts:ckKeys.map(k=>moneyToNumber(t[k]))};
+ ckBusy=true;
+ $("turn56").textContent="Registrando o turno em seu nome…";
+ receiving514=Promise.resolve().then(async()=>{
+  if(epoch!==epoch48||uid!==currentUser?.uid||stamp!==ckStamp())return;
+  await ckWrite("handoffs",last.id,data,stamp,"receivedAt");
+  if(epoch!==epoch48)return;
+  void addAudit("handoff",last.id+" · accepted");
+  if(!ckReceived&&last.id===ckLast()?.id){invalidatePass632();ckListen()}
+  for(let n=0;n<40&&epoch===epoch48&&(!ready47||!ckReceived);n++)await new Promise(r=>setTimeout(r,100));
+ }).catch(e=>{if(epoch===epoch48)$("turn56").textContent="Confira a passagem. "+friendlyError(e)}).finally(()=>{
+  receiving514=null;if(epoch===epoch48){ckBusy=false;ckDeskRender()}
+ });
+ return receiving514
+}
+for(const key of ckKeys)$(key)?.addEventListener("input",e=>{
+ if(e.isTrusted&&isScreenActive("Close")&&/\d/.test(e.target.value)&&!ckReceived)start514()
+});
     async function saveClosing(){
-      if(savingClosing) return;const stop47=gate47();if(stop47){draft47();if(navigator.onLine&&ready47&&ckOnline&&!ckError&&ckLast()&&!ckReceived){ckPassOpen(false);return} alert(stop47);return}
+      if(savingClosing)return;
+      const session514=epoch48;
+      if(!ckReceived&&ckKeys.some(k=>/\d/.test($(k).value))){
+       savingClosing=true;
+       try{await start514()}finally{savingClosing=false}
+       if(session514!==epoch48)return;
+      }
+      const stop47=gate47();if(stop47){draft47();alert(stop47);return}
       savingClosing = true;
 
       try{
