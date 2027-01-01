@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60518"><meta name="ck-release" content="6.5.18"><script>
+<head><meta name="ck-build" content="60519"><meta name="ck-release" content="6.5.18"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -11027,14 +11027,13 @@ function ck46Goal(view,done,remaining){
       return `${n > 0 ? "+" : n < 0 ? "-" : ""}${formatMoney(Math.abs(n))}`;
     }
 
-    function bkFormatChipsWithMoney(chips){
+    function bkFormatCopyChips(chips,compact){
       const qtd = moneyToNumber(chips || 0);
-      const money = qtd * 400;
       const qtdText = qtd.toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
-      return `${qtdText} fichas (${formatMoney(money)})`;
+      return compact ? `${qtdText} fichas` : `${qtdText} fichas (${formatMoney(qtd * 400)})`;
     }
 
-    function buildHomeSaldoCopyText(item,confirmedDiff){
+    function buildHomeSaldoCopyText(item,confirmedDiff,compact=false){
       const t = item?.turno || {};
       const diff = confirmedDiff ?? (item ? displayCashDiff(item) : 0);
       const saldo = moneyToNumber(t.saldoLiquido ?? item?.currentSaldoTotal ?? 0);
@@ -11042,9 +11041,9 @@ function ck46Goal(view,done,remaining){
       const pendentesTotal = moneyToNumber(t.pendentesTotal || 0);
 
       const lines = [
-        "CENTRAL KING BANK — DETALHAMENTO DO SALDO LÍQUIDO",
+        compact ? "CENTRAL KING BANK" : "CENTRAL KING BANK — DETALHAMENTO DO SALDO LÍQUIDO",
         `Operador: ${item ? getOperadorName(item) : "-"}`,
-        `Data/turno: ${item ? dateLabel(t.manualTime16?t.closingDate:item.submittedAt || item.createdAt || t.closingDate) : "-"}`,
+        `${compact ? "Data" : "Data/turno"}: ${item ? dateLabel(t.manualTime16?t.closingDate:item.submittedAt || item.createdAt || t.closingDate) : "-"}`,
         "",
         `Saldo líquido: ${formatMoney(saldo)}`,
         `Diferença de caixa: ${bkFormatSignedMoney(diff)}`,
@@ -11052,8 +11051,8 @@ function ck46Goal(view,done,remaining){
         "Composição:",
         `Saldo Reca: ${formatMoney(recaManual)}`,
         "",
-        `Suprema: ${bkFormatChipsWithMoney(t.suprema || 0)}`,
-        `PPPoker: ${bkFormatChipsWithMoney(t.pppoker || 0)}`,
+        `Suprema: ${bkFormatCopyChips(t.suprema || 0,compact)}`,
+        `PPPoker: ${bkFormatCopyChips(t.pppoker || 0,compact)}`,
         `Ganamos: ${formatMoney(t.ganamos || 0)}`,
         "",
         "------ PENDENTES ------",
@@ -13942,7 +13941,8 @@ function ckBegin(){
     }
 
     function message6513(turno,diff,id){
- return (id?"FECHAMENTO CONFIRMADO · "+id.slice(0,15):"PRÉVIA — FECHAMENTO NÃO CONFIRMADO")+"\n"+buildHomeSaldoCopyText({turno,operadorName:turno.operadorName},diff)
+ const header=id ? id.slice(0,15)+"\n\n" : "PRÉVIA — FECHAMENTO NÃO CONFIRMADO\n";
+ return header+buildHomeSaldoCopyText({turno,operadorName:turno.operadorName},diff,!!id)
 }
 async function copy6513(text,box,status){
  try{await navigator.clipboard.writeText(text);status.textContent="Copiado. Cole no grupo do WhatsApp."}
