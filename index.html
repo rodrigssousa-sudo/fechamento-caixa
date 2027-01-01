@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60517"><meta name="ck-release" content="6.5.17"><script>
+<head><meta name="ck-build" content="60518"><meta name="ck-release" content="6.5.18"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8193,7 +8193,7 @@ document.addEventListener("focusout", ev=>{
     <span id="historyCount">0 registros</span>
     <button id="historyPurgeRangeBtn" class="small-btn danger bk-admin-only-history-action" type="button">Apagar período</button>
   </div>
-</div><div class="history-tools"><div class="field"><input id="historySearch" placeholder="Buscar operador" /></div><div class="field"><input id="historyDate" type="date" /></div><button id="recalculateBtn" class="btn secondary">Recalcular</button><button id="pdfReportBtn" class="btn secondary">PDF Banco</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0"><button type="button" class="small-btn" id="clearHistory17">Limpar filtros</button><button type="button" class="small-btn" id="draftHistory17">Rascunhos</button></div><div id="historyList" class="history-list"></div></div></section>
+</div><div class="history-tools"><div class="field"><input id="historySearch" placeholder="Buscar operador" /></div><div class="field"><input id="historyDate" type="date" /></div><button id="recalculateBtn" class="btn secondary">Recalcular</button><button id="pdfReportBtn" class="btn secondary">PDF Banco</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0"><button type="button" class="small-btn" id="clearHistory17">Limpar filtros</button><button type="button" class="small-btn" id="draftHistory17">Rascunhos</button><button type="button" hidden class="small-btn" id="archiveHistory18">Fechamentos recuperados</button></div><div id="historyList" class="history-list"></div></div></section>
 
     <section id="screenGoals" class="screen">
       <div id="monthlyGoalCard" class="goal-card">
@@ -8249,7 +8249,7 @@ document.addEventListener("focusout", ev=>{
             </div>
 </div><h3 class="c46summary">Resumo do período · ARS</h3><div class="grid three"><div class="card" style="box-shadow:none;"><div class="muted">Fechamentos</div><div id="reportPreviewCount" class="metric">0</div></div><div class="card" style="box-shadow:none;"><div class="muted">Saldo líquido</div><div id="reportPreviewSaldo" class="metric">$ 0,00</div></div><div class="card" style="box-shadow:none;"><div class="muted">Diferença</div><div id="reportPreviewDiff" class="metric">$ 0,00</div></div></div><div id="report58"></div><button id="previewReportBtn" class="btn secondary full" style="margin-top:14px;">Ver resumo</button><button id="generateReportBtn" class="btn full" style="margin-top:10px;">Gerar PDF</button></div></section>
 
-    <section id="screenAdmin" class="screen"><button id="admin16" class="btn secondary full" type="button">Rascunhos e tentativas recentes</button>
+    <section id="screenAdmin" class="screen"><button id="admin16" class="btn secondary full" type="button">Rascunhos e tentativas recentes</button><button type="button" hidden class="btn secondary full" id="adminRecovery18">Recuperar fechamento histórico</button>
       <div class="card" id="integrity649">
        <div class="card-title"><h2>Integridade financeira</h2><button type="button" id="load649" class="admin-toggle">Conferir agora</button></div>
        <div id="panel649" aria-live="polite">Consulte o caixa, as passagens e os avisos de conciliação.</div>
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.17</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.18</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -12374,7 +12374,342 @@ function localText17(d){
   return text+"\n"+when+" · UTC−3\nSaldo líquido: "+formatMoney(net)+"\n"+(valid?"Diferença provisória: "+formatMoney(diff):"Diferença aguardando revisão da base.")
  }catch{return text}
 }
-function historyTools17(){
+// V6.5.18. Arquivo de conferência. Os registros nunca entram no histórico operacional.
+function adminArchive18(){return !!currentUser&&!revoked48&&isAdmin()&&currentProfile?.role==="admin"}
+function resetArchive18(){
+ const d=$("dialog18");if(d){d.close();d.remove()}
+ for(const k of ["archiveHistory18","adminRecovery18"]){const b=$(k);if(b){b.hidden=true;b.onclick=null}}
+}
+function accessArchive18(){
+ if(!adminArchive18()){resetArchive18();return}
+ for(const k of ["archiveHistory18","adminRecovery18"]){const b=$(k);if(b){b.hidden=false;b.onclick=openArchive18}}
+}
+function openArchive18(){
+ if(!adminArchive18()||$("dialog18"))return;
+ const api=api649(),session=epoch48,who=currentUser.uid;
+ const dialog=document.createElement("dialog");dialog.id="dialog18";dialog.setAttribute("aria-label","Recuperação de fechamentos históricos");
+ const host=document.createElement("div");dialog.append(host);const root=host.attachShadow({mode:"open"});
+ root.innerHTML=`<style>
+ :host{color:#102f51;font:15px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;text-align:left;font-variant-numeric:tabular-nums;white-space:normal}
+ *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+ header,.bar,.line,.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+ header{padding:15px 20px;background:#0c305a;color:white;position:sticky;top:0;z-index:2}
+ h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2;letter-spacing:-.4px}h3{font-size:16px;margin:14px 0 8px}
+ header p{font-size:12px;color:#cfdef7;margin-bottom:3px}
+ p,small{color:#4b6480;font-size:14px}small{display:block;margin-top:4px}
+ main{padding:0 20px 20px}section{padding:14px 0;border-bottom:1px solid #dce6f1}
+ .notice{font-size:14px;color:#204e80;background:#eef5ff;padding:10px 20px}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+ label{display:block;color:#314d68;font-size:14px;font-weight:550}
+ input,textarea,select,button{display:block;font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:normal;width:100%;padding:9px;min-height:44px;border-radius:6px;background:#fff;color:#112f50;border:1px solid #bdcfe1;margin:5px 0 0}
+ input,textarea{-webkit-user-select:text;user-select:text}input[inputmode=decimal]{text-align:right}
+ button{font-weight:600;font-size:14px;cursor:pointer;width:auto;padding:9px 13px;margin:0;color:#1254ac}
+ :disabled{background:#edf2f7;color:#60758c;cursor:default}
+ button.primary{background:#155bd2;color:white;border-color:#155bd2}
+ header button{background:#23486e;color:white;border:0}
+ button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #4380db;outline-offset:1px}
+ .bar{margin-top:15px;flex-wrap:wrap}.line{padding:7px 0;border-bottom:1px solid #e7edf4;font-size:14px}.line span{color:#4c6783}.line b{text-align:right}
+ .row{padding:9px 0;border-bottom:1px solid #e2eaf3}.row b{display:block}.row button{flex:none}
+ .money{background:#edf5ff;padding:12px;border-radius:6px;margin:12px 0;font-size:19px;font-weight:650}
+ .chip{display:inline-block;font-size:12px;padding:3px 7px;border-radius:4px;background:#fff0cf;color:#745008}
+ .verified{background:#e0f4ec;color:#09644b}
+ .detail{padding:10px 0;display:grid;gap:6px;grid-template-columns:1.5fr 1fr 1fr auto;align-items:end;border-bottom:1px solid #e7edf4}
+ .remove{color:#9b3445}.check{display:flex;align-items:center;gap:10px;margin:12px 0}
+ input[type=checkbox]{width:21px;height:21px;min-height:0;flex-shrink:0;accent-color:#155bd2;margin:0}
+ #msg:not(:empty){padding:12px;border-radius:5px;background:#fff1dc;color:#763d09;margin-top:12px}
+ #msg.good:not(:empty){background:#e0f4ec;color:#09644b}
+ [hidden]{display:none!important}fieldset{border:0;margin:0;padding:0}.wrap{white-space:pre-wrap}#result{margin-top:12px}
+ @media(max-width:520px){main{padding:0 13px 14px}header{padding:12px 13px}h2{font-size:18px}.grid{gap:9px}.notice{padding:9px 13px}.detail{grid-template-columns:1fr 1fr}.detail label:first-child{grid-column:1/-1}.detail button{grid-column:2}.bar button{flex:1}.row{gap:5px}.row button{padding:9px}.grid label{display:flex;flex-direction:column;justify-content:flex-end}input,select{padding:8px 5px}}
+ </style><header><div><p>ADMIN · Histórico</p><h2 id="title">Fechamentos recuperados</h2></div><button id="exit">Fechar</button></header>
+ <div class="notice">Arquivo separado do caixa. Recuperar não muda saldos, passagens, metas, relatórios ou dívidas.</div>
+ <main><fieldset id="work"><div id="view"></div></fieldset><p role="status" id="msg" aria-live="polite"></p></main>`;
+ const el=k=>root.getElementById(k),val=k=>el(k).value.trim(),view=el("view"),esc=ckEsc;
+ const live=()=>dialog.isConnected&&dialog.open&&adminArchive18()&&epoch48===session&&currentUser.uid===who;
+ let busy=false,dirty=false,people=[],selected=null,mode="list",cursor="",filter="",dayFilter="";
+ function guard(){if(!live())throw Error("A sessão foi alterada.");api.guard()}
+ function say(text="",ok=false){if(!live())return;el("msg").textContent=text;el("msg").className=ok?"good":"";if(text)el("msg").scrollIntoView({block:"nearest"})}
+ function render(title,markup){el("title").textContent=title;view.oninput=null;view.innerHTML=markup;say();dialog.scrollTop=0}
+ const discard=()=>!dirty||confirm("Descartar alterações desta recuperação? Os dados ainda não guardados serão perdidos.");
+ function close(){if(!busy&&discard())dialog.close()}
+ dialog.oncancel=e=>{e.preventDefault();close()};dialog.onclose=()=>dialog.remove();el("exit").onclick=close;
+ document.body.append(dialog);dialog.showModal();
+ const mark=()=>{if(mode==="edit")dirty=true};
+ root.addEventListener("input",mark);root.addEventListener("change",mark);
+ async function task(fn){
+  if(!live()||busy)return;
+  busy=true;el("exit").disabled=true;el("work").disabled=true;
+  const timeout=setTimeout(()=>{if(live()&&busy){el("exit").disabled=false;say("A resposta está demorando. Se sair, consulte o arquivo antes de tentar outra vez.");el("exit").onclick=()=>{if(confirm("A operação pode estar em andamento. Sair e verificar o arquivo depois?"))dialog.close()}}},22000);
+  try{say();guard();await fn()}catch(e){say(e?.message||"Falha ao consultar. Confira a conexão.")}
+  finally{clearTimeout(timeout);busy=false;if(live()){el("exit").disabled=false;el("exit").onclick=close;el("work").disabled=false}}
+ }
+ const run=(k,f)=>el(k).onclick=()=>task(f);
+ const num=n=>(n/100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const ars=n=>(n<0?"−":"")+"$ "+num(Math.abs(n));
+ const when=d=>d.day.split("-").reverse().join("/")+" · "+d.clock.slice(0,2)+":"+d.clock.slice(2);
+ const line=(a,b)=>'<div class="line"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>';
+ const badge=d=>'<span class="chip '+(d.state==="verified"?"verified":"")+'">'+(d.state==="verified"?"Conciliado":"Em conferência")+'</span>';
+ const key=d=>d.uid+"_"+d.day+"_"+d.clock;
+ const path="recovered18",field=fieldPath=>({fieldPath});
+ const label=(id,text,extra="")=>'<label>'+esc(text)+'<input id="'+id+'" '+extra+'></label>';
+ const amount=(id,t)=>label(id,t,'inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="19"');
+ const normalize=s=>String(s??"").normalize("NFC").toLowerCase().trim().replace(/\s+/g," ");
+ const order=(k,dir="DESCENDING")=>({field:field(k),direction:dir});
+ const op=(k,op,value)=>({fieldFilter:{field:field(k),op,value:ckEncode(value)}});
+ async function query18(group,options){
+  guard();const rows=await api.records18({from:[{collectionId:group}],...options});guard();return rows
+ }
+ async function list(start="",notice=""){
+  guard();mode="list";dirty=false;selected=null;
+  render("Fechamentos recuperados",'<div class="bar"><button id="new" class="primary">Nova recuperação</button><button id="reload">Atualizar</button></div><div class="grid">'+label("dayQuery","Data do turno",'type="date"')+'<label>Exibir<select id="kind"><option value="">Todos os estados</option><option value="pending">Em conferência</option><option value="verified">Conciliados</option></select></label></div><div class="bar"><button id="search">Buscar</button><button id="clear">Limpar filtros</button></div><div id="records"><p>Buscando no arquivo…</p></div><div class="bar" id="pages"></div>');
+  el("dayQuery").value=dayFilter;el("kind").value=filter;
+  run("new",()=>edit());run("reload",()=>list());
+  run("search",()=>{dayFilter=val("dayQuery");filter=val("kind");return list()});
+  run("clear",()=>{filter=dayFilter="";return list()});
+  const filters=[];if(dayFilter)filters.push(op("day","EQUAL",dayFilter));if(filter)filters.push(op("state","EQUAL",filter));
+  const q={limit:21,orderBy:filters.length?[order("__name__")]:[order("updatedAt"),order("__name__")]};
+  if(filters.length)q.where=filters.length===1?filters[0]:{compositeFilter:{op:"AND",filters}};
+  if(start)q.startAt={before:false,values:[...(filters.length?[]:[{timestampValue:start.updatedAt}]),{referenceValue:api.root+"/"+path+"/"+start.id}]};
+  const rows=await query18(path,q).catch(e=>{el("records").textContent="Consulta indisponível.";throw e});
+  cursor=start;
+  el("records").innerHTML=rows.length?rows.slice(0,20).map((r,i)=>'<div class="row"><div><b>'+esc(r.name)+'</b><small>'+esc(when(r))+' · '+ars(r.net)+'</small>'+badge(r)+'</div><button id="open'+i+'">Ver dados</button></div>').join(""):'<section><p>Nenhum registro encontrado neste arquivo.</p></section>';
+  rows.slice(0,20).forEach((r,i)=>run("open"+i,()=>show(r)));
+  if(start){el("pages").innerHTML='<button id="first">Início da lista</button>';run("first",()=>list())}
+  if(rows.length>20){el("pages").insertAdjacentHTML("beforeend",'<button id="next">Próximos</button>');run("next",()=>list(rows[19]))}
+  if(notice)say(notice,true)
+ }
+ function parse(d){
+  const bad=()=>{throw Error("Registro inconsistente. Confira a auditoria.")};
+  let v;try{v=JSON.parse(d.detail)}catch{bad()}
+  const positive=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000000000000;
+  if(key(d)!==d.id||!v||!Array.isArray(v.items)||v.items.length>150||d.impact!==0||![d.net,d.base,d.diff].every(Number.isSafeInteger)||
+    ![v.reca,v.gan,v.pending,v.out,v.poker].every(positive)||v.poker%400!==0||
+    v.reca+v.gan+v.poker-v.pending+v.out!==d.net||d.diff!==d.net-d.base)bad();
+  if(!(v.sup===null&&v.pp===null&&d.state==="pending")&&(!positive(v.sup)||!positive(v.pp)||(v.sup+v.pp)*400!==v.poker))bad();
+  let total=0;const clients=new Set();
+  for(const i of v.items){
+   if(!i||typeof i.client!=="string"||!i.client.trim()||!sources57.includes(i.platform)||!positive(i.c)||!i.c)bad();
+   const k=normalize(i.client)+"|"+i.platform;
+   if(clients.has(k)||(total+=i.c)>v.pending)bad();clients.add(k)
+  }
+  if(d.state==="verified"&&(total!==v.pending||d.evidence.trim().length<5))bad();
+  if(v.prior&&(!Number.isSafeInteger(v.prior.base)||typeof v.prior.id!=="string"||typeof v.prior.day!=="string"||typeof v.prior.clock!=="string"||v.prior.day+v.prior.clock>=d.day+d.clock))bad();
+  return v
+ }
+ function summary(d,v){
+  const chips=c=>c==null?"A detalhar":num(c)+" fichas · "+ars(c*400);
+  return '<section><h3>'+esc(d.name)+'</h3><p>'+esc(when(d))+' · UTC−3</p><div class="money">Saldo líquido · '+ars(d.net)+'</div>'+
+   (v.prior?line("Base de referência · "+when(v.prior),ars(v.prior.base))+(d.base!==v.prior.base?'<p>A base informada difere da referência. Confira os ajustes entre os turnos.</p>':''):"")+
+   line("Base do turno",ars(d.base))+line("Diferença reconstruída",ars(d.diff))+line("Efeito no caixa atual","$ 0,00")+'</section><section>'+
+   line("RECA",ars(v.reca))+line("Suprema",chips(v.sup))+line("PPPoker",chips(v.pp))+line("Total de poker",ars(v.poker))+line("Ganamos",ars(v.gan))+line("Pendentes",ars(-v.pending))+
+   v.items.map(i=>line(i.client+" · "+i.platform,ars(i.c))).join("")+line("Retiradas já informadas",ars(v.out))+
+   line("Base após retiradas neste registro",ars(d.net-v.out))+'</section><section><p class="wrap">'+esc(d.evidence||"Fonte ainda não informada")+'</p></section>';
+ }
+ function show(d,msg=""){
+  const v=parse(d);mode="view";dirty=false;
+  render("Fechamento recuperado",'<div class="bar">'+badge(d)+'<button id="back">Voltar à lista</button></div>'+summary(d,v)+
+  '<small>Revisão '+esc(d.rev)+' · '+esc(formatDateTimeSP(new Date(d.updatedAt)))+'</small><small>Registrado por '+esc(d.by)+'</small>'+
+  '<div class="bar"><button id="copy">Copiar resumo</button>'+(d.state==="pending"?'<button id="edit" class="primary">Continuar conferência</button>':'<button id="use">Usar base no próximo registro</button>')+'</div><textarea readonly hidden id="copyBox" aria-label="Resumo"></textarea><p id="copied" role="status"></p>');
+  run("back",()=>list(cursor));if(el("edit"))run("edit",()=>edit(d));
+  if(el("use"))run("use",()=>edit(null,d));
+  el("copy").onclick=()=>{
+   const rows=Array.from(view.querySelectorAll(".line"),x=>x.firstChild.textContent+" · "+x.lastChild.textContent);
+   const t=["CENTRAL KING BANK · RECUPERAÇÃO HISTÓRICA",el("view").querySelector(".chip").textContent+" · sem lançamento no caixa",d.name+" · "+when(d)+" UTC−3","Saldo líquido · "+ars(d.net),...rows,"Revisão "+d.rev].join("\n");
+   copy6513(t,el("copyBox"),el("copied"))
+  };
+  if(msg)say(msg,true)
+ }
+ let linked=null;
+ async function edit(existing=null,prior=null){
+  if(!people.length){
+   const rows=await query18("users",{orderBy:[order("__name__","ASCENDING")],limit:501});
+   if(rows.length>500)throw Error("A lista da equipe excede 500 cadastros. Confira a administração.");
+   people=rows.filter(u=>!u.removed58&&!u.deleting58).map(u=>({id:u.id,name:String(u.name||u.email||u.id),email:u.email||""})).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"))
+  }
+  selected=existing;linked=prior;mode="edit";dirty=false;
+  const old=existing?parse(existing):null;
+  const opts=people.map(u=>'<option value="'+esc(u.id)+'">'+esc(u.name)+(u.email?" · "+esc(u.email):"")+'</option>').join("");
+  render(existing?"Continuar conferência":"Nova recuperação",
+   '<div class="bar"><button id="cancel">Voltar</button><small>ARS · Buenos Aires (UTC−3)</small></div><section>'+
+   '<label>Operador do turno<select id="person"><option value="">Selecione o usuário</option>'+opts+'</select></label><div class="grid">'+label("day","Data do fechamento",'type="date" max="'+dateKeySP()+'"')+label("clock","Hora do fechamento",'type="time"')+'</div>'+
+   '<small>Confirme o horário antes de guardar. Operador, data e hora ficam fixos para evitar duplicatas.</small></section>'+
+   '<h3>Saldos da conferência</h3><p>Use vírgula para os centavos e preencha com 0 os valores zerados.</p>'+
+   '<div class="grid">'+amount("base","Base ajustada (ARS)")+amount("net","Saldo líquido da fonte (ARS)")+amount("reca","RECA (ARS)")+amount("gan","Ganamos (ARS)")+'</div>'+
+   '<h3>Poker · 1 ficha = $ 400</h3><div class="grid">'+amount("sup","Suprema (fichas)")+amount("pp","PPPoker (fichas)")+'</div>'+
+   label("poker","Poker convertido (ARS)",'inputmode="decimal" maxlength="19" placeholder="Opcional se informou as duas plataformas"')+
+   '<small id="split">Com apenas o total, guarde em conferência. Com o total e uma plataforma, calculamos a outra.</small>'+
+   '<section><div class="grid">'+amount("pending","Total pendente (ARS)")+amount("out","Retiradas do turno (ARS)")+'</div><small>Informe ambos como valores positivos. Não repita saídas já abatidas da base.</small><div id="items"></div>'+
+   '<div class="bar"><button id="add">Adicionar pendente</button></div><small id="match"></small></section>'+
+   '<h3>Fonte e justificativa</h3><label>Como os dados foram conferidos?<textarea id="evidence" maxlength="800" rows="3" placeholder="Ex. captura da plataforma e horário conferido com a equipe"></textarea></label>'+
+   '<div class="bar"><button id="review" class="primary">Revisar recuperação</button></div>');
+  function insert(i){
+   const x=document.createElement("div");x.className="detail";
+   x.innerHTML='<label>Cliente<input maxlength="110" autocomplete="off"></label><label>Origem<select><option value="">Selecione</option>'+sources57.map(s=>'<option>'+esc(s)+'</option>').join("")+'</select></label><label>Valor (ARS)<input inputmode="decimal" maxlength="19" placeholder="0,00"></label><button class="remove">Remover</button>';
+   if(i){x.querySelector("input").value=i.client;x.querySelector("select").value=i.platform;x.querySelectorAll("input")[1].value=num(i.c)}
+   x.querySelector("button").onclick=()=>{dirty=true;x.remove();hint()};
+   el("items").append(x)
+  }
+  if(existing){
+   if(!people.some(p=>p.id===existing.uid))el("person").add(new Option(existing.name,existing.uid));
+   el("person").value=existing.uid;el("day").value=existing.day;el("clock").value=existing.clock.slice(0,2)+":"+existing.clock.slice(2);
+   for(const k of ["person","day","clock"])el(k).disabled=true;
+   for(const k of ["base","net","reca","gan","sup","pp","poker","pending","out"]){const n=["base","net"].includes(k)?existing[k]:old[k];el(k).value=n==null?"":num(n)}
+   el("evidence").value=existing.evidence;old.items.forEach(insert);
+   if(old.prior)linked=old.prior
+  }else if(prior){
+   linked={id:prior.id,day:prior.day,clock:prior.clock,base:prior.net-parse(prior).out};
+   el("base").value=num(linked.base)
+  }
+  if(linked)el("base").closest(".grid").insertAdjacentHTML("afterend","<small>Referência de "+esc(when(linked))+" · "+ars(linked.base)+". Confira os ajustes entre os turnos.</small>");
+  function hint(){
+   try{const c=poker();el("split").textContent=c.sup==null?"Falta separar as fichas. Pode guardar em conferência.":"Suprema "+num(c.sup)+" · PPPoker "+num(c.pp)+" · "+ars(c.poker)}catch(e){el("split").textContent=e.message}
+   try{const gap=amountValue("pending","pendentes")-items().reduce((a,x)=>a+x.c,0);el("match").textContent=gap===0?"Total dos pendentes conferido.":gap>0?"Falta detalhar "+ars(gap):"Detalhamento excede o total em "+ars(-gap)}catch(e){el("match").textContent=e.message}
+  }
+  view.oninput=hint;
+  el("add").onclick=()=>{if(el("items").childElementCount>=150)return say("Limite de 150 clientes por registro.");dirty=true;insert();el("items").lastChild.querySelector("input").focus()};
+  run("cancel",()=>{if(discard()){view.oninput=null;return existing?show(existing):list(cursor)}});
+  run("review",async()=>{
+   const draft=readForm();say("Conferindo a data e procurando duplicidades…");
+   await check(draft);guard();review(draft)
+  });
+  if(old)hint()
+ }
+ function cents(text,t,signed=false){
+  if(!text)throw Error("Preencha "+t+". Use 0 se estiver zerado.");
+  const minus=text[0]==="-"&&signed;
+  const raw=minus?text.slice(1):text;
+  if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw)&&!/^\d+\.\d{1,2}$/.test(raw))throw Error("Confira "+t+". Use até duas casas decimais.");
+  const [a,b=""]=(/^\d+\.\d{1,2}$/.test(raw)?raw.replace(".",","):raw.replaceAll(".","")).split(",");
+  const n=Number(a)*100+Number(b.padEnd(2,"0"));
+  if(!Number.isSafeInteger(n)||n>100000000000000)throw Error("Confira o limite de "+t+".");return minus?-n:n
+ }
+ const amountValue=(k,t)=>cents(val(k),t,["base","net"].includes(k));
+ function poker(){
+  let sup=val("sup")?amountValue("sup","Suprema"):null,pp=val("pp")?amountValue("pp","PPPoker"):null;
+  let poker=val("poker")?amountValue("poker","poker convertido"):null;
+  if(poker==null){if(sup==null||pp==null)throw Error("Informe as duas plataformas ou o total convertido de poker.");poker=(sup+pp)*400}
+  if(poker>100000000000000||poker%400!==0)throw Error("Confira o total de poker. Cada 0,01 ficha vale $ 4,00.");
+  if(poker===0&&sup==null&&pp==null)sup=pp=0;
+  if(sup==null&&pp!=null)sup=poker/400-pp;
+  if(pp==null&&sup!=null)pp=poker/400-sup;
+  if(sup!=null&&(sup<0||pp<0||(sup+pp)*400!==poker))throw Error("A divisão das fichas não confere com o total do poker.");
+  return {sup,pp,poker}
+ }
+ function items(){
+  const seen=new Set();return [...el("items").children].map((row,i)=>{
+   const [client,platform,text]=[...row.querySelectorAll("input,select")].map(x=>x.value.trim());
+   if(!client||!sources57.includes(platform))throw Error("Complete o cliente e a origem do pendente "+(i+1)+".");
+   const c=cents(text,"o pendente "+(i+1));if(!c)throw Error("O pendente precisa ser positivo.");
+   const id=normalize(client)+"|"+platform;
+   if(seen.has(id))throw Error("Cliente repetido na mesma plataforma. Confira e agrupe os valores.");
+   seen.add(id);return {client,platform,c}
+  })
+ }
+ function readForm(){
+  const uid=val("person"),person=people.find(x=>x.id===uid),day=val("day"),clock=val("clock").replace(":","");
+  if(!person)throw Error("Selecione um usuário cadastrado.");
+  if(!/^\d{4}-\d\d-\d\d$/.test(day)||!/^\d{4}$/.test(clock))throw Error("Informe a data e hora efetivas.");
+  const instant=Date.parse(day+"T"+val("clock")+":00-03:00");
+  if(!Number.isFinite(instant)||instant>Date.now())throw Error("Use uma data e hora já ocorridas em Buenos Aires.");
+  if(linked&&day+clock<=linked.day+linked.clock)throw Error("O horário deve ser posterior ao registro usado como base.");
+  const base=amountValue("base","a base ajustada"),net=amountValue("net","o saldo líquido da fonte");
+  const v={reca:amountValue("reca","RECA"),gan:amountValue("gan","Ganamos"),...poker(),pending:amountValue("pending","os pendentes"),out:amountValue("out","as retiradas"),items:items(),prior:linked};
+  const calc=v.reca+v.gan+v.poker-v.pending+v.out;
+  if(net!==calc)throw Error("A composição soma "+ars(calc)+" e diverge do saldo informado em "+ars(Math.abs(calc-net))+". Confira os valores antes de continuar.");
+  let sum=0;for(const i of v.items){sum+=i.c;if(sum>v.pending)throw Error("Os pendentes detalhados excedem o total informado.")}
+  const detail=JSON.stringify(v);if(detail.length>48000)throw Error("Há detalhes demais para um registro.");
+  const d={uid,name:selected?.name||person.name,day,clock,net,base,diff:net-base,detail,evidence:val("evidence"),by:who,rev:(selected?.rev||0)+1,impact:0};
+  if(selected&&key(d)!==selected.id)throw Error("Operador e horário precisam coincidir com a recuperação original.");
+  return d
+ }
+ async function check(d){
+  guard();
+  const id=key(d),day=d.day,hm=d.clock,person=people.find(u=>u.id===d.uid);
+  const from=new Date(day+"T00:00:00-03:00"),end=new Date(+from+86400000);
+  async function scan(group,where){
+   const rows=await query18(group,{where,limit:401});
+   if(rows.length>400)throw Error("Há mais de 400 registros para conferir no período. Nenhum registro foi enviado.");
+   return rows
+  }
+  const between=(k,a,b)=>({compositeFilter:{op:"AND",filters:[op(k,"GREATER_THAN_OR_EQUAL",a),op(k,"LESS_THAN",b)]}});
+  const other=await scan(path,op("day","EQUAL",day));
+  const same=other.find(r=>r.id===id);
+  if(selected?(!same||same._time!==selected._time||same.state!=="pending"):!!same)throw Error("Recuperação existente ou alterada em outra sessão. Volte à lista e confira a revisão.");
+  for(const r of other){
+   if(r.id!==id&&r.uid===d.uid&&(r.clock===hm||r.net===d.net))throw Error("Já existe uma recuperação desse operador com o mesmo horário ou saldo nesta data. Confira o arquivo.")
+  }
+  const primary=await scan("history",between("submittedAt",from,end));
+  const manual=await scan("history",between("turno.closingDate",day,end.toISOString()));
+  const candidates=[...primary,...manual,...historyCache];
+  const stamp=x=>{
+   if(!x)return "";
+   try{return localInputSP(typeof x==="string"?new Date(closingISO17(x)):x)}catch{return ""}
+  };
+  for(const row of candidates){
+   if(isAdjustmentItem(row))continue;
+   const t=row.turno||{};
+   const owner=row.operadorUid||t.operadorUid||row.createdBy;
+   const mail=row.operadorEmail||t.operadorEmail||row.createdByEmail;
+   if(owner?owner!==d.uid:mail&&person?.email?normalize(mail)!==normalize(person.email):normalize(getOperadorName(row))!==normalize(d.name))continue;
+   const times=[row.submittedAt,t.closingDate,row.createdAt].map(stamp).filter(x=>x.slice(0,10)===day);
+   if(!times.length)continue;
+   const total=row.currentSaldoTotal??t.saldoLiquido;
+   if(times.some(x=>x.slice(11,16).replace(":","")===hm)||(total!=null&&Number(ckCent(total))===d.net))throw Error("Possível duplicidade com o histórico operacional. Confira o registro "+row.id.slice(0,15)+" antes de prosseguir.");
+  }
+  guard()
+ }
+ function review(d){
+  mode="review";say();const v=JSON.parse(d.detail),missing=[];
+  if(v.sup==null||v.pp==null)missing.push("divisão das fichas");
+  if(v.items.reduce((a,b)=>a+b.c,0)!==v.pending)missing.push("detalhamento dos pendentes");
+  if(d.evidence.length<5)missing.push("fonte da conferência");
+  el("title").textContent="Revisar recuperação";
+  const old=document.createElement("div");old.hidden=true;
+  while(view.firstChild)old.append(view.firstChild);
+  view.append(old);
+  const panel=document.createElement("div");
+  panel.innerHTML=summary(d,v)+
+   '<h3>O que será registrado</h3><p>Somente a ficha administrativa e a auditoria. A diferença reconstruída fica fora do resultado da empresa.</p>'+
+   (missing.length?'<div class="notice">Para conciliar, complete '+esc(missing.join(", "))+'.</div>':'<label class="check"><input type="checkbox" id="agree">Conferi a fonte, o horário, a base e os movimentos. Entendo que o registro conciliado ficará bloqueado para edição.</label>')+
+   '<div class="bar"><button id="revise">Voltar</button><button id="draft">Guardar em conferência</button>'+(missing.length?'':'<button id="verify" class="primary">Conciliar no arquivo</button>')+'</div>';
+  view.append(panel);dialog.scrollTop=0;
+  el("revise").onclick=()=>{mode="edit";panel.remove();old.replaceWith(...old.childNodes);el("title").textContent="Revisar dados";say();dialog.scrollTop=0};
+  run("draft",()=>save(d,"pending"));
+  if(el("verify"))run("verify",()=>{
+   if(!el("agree").checked)throw Error("Confirme a conferência antes de conciliar.");return save(d,"verified")
+  })
+ }
+ async function save(d,state){
+  const id=key(d),ref=path+"/"+id,logId="recovery18_"+id+"_"+d.rev;
+  const values={...d,state};
+  const write={update:{name:api.root+"/"+ref,fields:ckEncode(values).mapValue.fields},
+   currentDocument:selected?{updateTime:selected._time}:{exists:false},
+   updateTransforms:[{fieldPath:"updatedAt",setToServerValue:"REQUEST_TIME"}]};
+  const description=(state==="pending"?"Em conferência":"Conciliado")+" · "+d.name+" · "+when(d)+" · revisão "+d.rev+" · sem efeito no caixa";
+  const log=api.log(logId,"recovery18_"+state,description,{entry:id,rev:d.rev,impact:0});
+  say("Verificando o histórico e a revisão…");
+  parse({...values,id});
+  const dayPath="recoveryDays18/"+d.uid+"_"+d.day;
+  const previous=await api.get(dayPath);guard();
+  const marker={update:{name:api.root+"/"+dayPath,fields:ckEncode({entry:id,rev:d.rev,by:who}).mapValue.fields},
+    currentDocument:previous?{updateTime:previous._time}:{exists:false},
+    updateTransforms:[{fieldPath:"updatedAt",setToServerValue:"REQUEST_TIME"}]};
+  await check(d);guard();
+  say("Aguardando a confirmação do arquivo e da auditoria…");
+  let problem="";
+  try{await api.commit([write,log,marker])}catch(e){problem=/\(40[09]\)/.test(e.message)?"Pode ter ocorrido uma alteração simultânea. Atualize a lista.":e.message}
+  if(!live())return;
+  let saved,audit;
+  try{[saved,audit]=await Promise.all([api.get(ref),api.get("audit_logs/"+logId)])}catch{throw Error("Não foi possível confirmar a gravação. Consulte o arquivo e a auditoria antes de repetir.")}
+  guard();
+  if(!saved||!audit||!Object.keys(values).every(k=>saved[k]===values[k])||audit.uid!==who||audit.entry!==id||audit.rev!==d.rev||audit.action!=="recovery18_"+state||audit.createdAt!==saved.updatedAt){
+   throw Error("Gravação não confirmada. Confira o arquivo antes de repetir. "+problem)
+  }
+  filter=dayFilter=cursor="";view.oninput=null;show(saved,state==="pending"?"Guardado em conferência. O caixa não mudou.":"Conciliação registrada no arquivo, sem efeito no caixa.")
+ }
+ task(()=>list())
+}
+
+function historyTools17(){ accessArchive18();
  const b=$('draftHistory17');
  b.textContent=isAdmin()?"Rascunhos da equipe":"Meus rascunhos";
  b.onclick=()=>open16(isAdmin());
@@ -12404,12 +12739,12 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.5.17"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.5.18"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.17",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.18",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
 async function latest601(){
@@ -12423,7 +12758,7 @@ async function latest601(){
  return Number(m[1])
  }finally{clearTimeout(end)}
 }
-// 6.5.17: no reload from a submit handler. Only an idle, clean view can navigate.
+// 6.5.18: no reload from a submit handler. Only an idle, clean view can navigate.
 let pending6511=0, checked6511=0, interaction6511=0, timer6511=0, quick6511=false, login6511=false, authReady6511=false;
 function later6511(){
  clearTimeout(timer6511);
@@ -12692,7 +13027,7 @@ let watch48=null,epoch48=0,revoked48="",notice48="",result48="",busy48=false;
 const access48=p=>JSON.stringify([p?.role,!!p?.admin,p?.supervisorUid||"",p?.approved!==false,!!p?.blocked]);
 async function revoke48(reason,epoch){
  if(epoch!==epoch48||!currentUser||revoked48)return;
- revoked48=reason;notice48=reason;draft47();
+ revoked48=reason;resetArchive18();notice48=reason;draft47();
  try{sessionStorage.setItem('ck48Exit',reason)}catch{}
  ckOnline=false;watch48?.();watch48=null;
  $("ckState47").textContent=reason;
@@ -12719,7 +13054,7 @@ function phase48(label,group){
  if(el)el.textContent=label;
  if(group==="history")setGlobalLoading(true,label,"Aguarde a resposta do servidor. Não repita a operação.");
 }
-function ckReset(){document.getElementById("proof6513")?.remove();authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
+function ckReset(){resetArchive18();document.getElementById("proof6513")?.remove();authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
  epoch48++;watch48?.();watch48=null;result48="";busy48=false;
  $("ckState47").textContent=revoked48||"Aguardando sincronização";
  historyUnsubscribe?.();systemUnsubscribe?.();historyUnsubscribe=systemUnsubscribe=null;
@@ -12796,7 +13131,7 @@ $("sideDrawer").addEventListener("click",e=>{
  if(!button)return;
  e.preventDefault();e.stopImmediatePropagation();sideRoute641(button)
 },true);
-function nav56(){mode58();
+function nav56(){mode58();accessArchive18();
  const role=preview58?"Operador · visualização":role56();
  $("sideRole56").textContent=role;
  $("sideMenuBtn").setAttribute("aria-expanded",String($("sideDrawer").classList.contains("active")));
@@ -13004,7 +13339,7 @@ function panel650({errors,pending,reviews,edits,groups}){
  '<details class="box650"><summary>Eventos de auditoria <b>'+events.length+'</b></summary><p>Exclusões agrupadas por operação. Até 100 eventos originais. Lotes antigos próximos podem aparecer agrupados por estimativa. Totais limitados à amostra.</p>'+events.join('')+'</details></div>'+
  fold("Fechamentos com edição registrada ("+edits.length+")",edits.map(x=>'<p>'+ckEsc(x)+'</p>').join(''));
 }
-const release649="6.5.17";
+const release649="6.5.18";
 function api649(adminOnly=true){
  const uid=currentUser?.uid,role=currentProfile?.role,epoch=epoch48;
  const root="projects/"+firebaseConfig.projectId+"/databases/(default)/documents";
@@ -13025,7 +13360,13 @@ function api649(adminOnly=true){
   return (await post("runQuery",{structuredQuery:q})).filter(r=>r.document).map(r=>decode(r.document))
  }
  const log=(key,action,description,extra={})=>({update:{name:root+"/audit_logs/"+key,fields:ckEncode({uid,role,action,description,appVersion:release649,...extra}).mapValue.fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:"createdAt",setToServerValue:"REQUEST_TIME"}]});
- return {get,list,guard,root,log,commit:writes=>post("commit",{writes})}
+ return {get,list,guard,root,log,commit:writes=>post("commit",{writes}),
+ async records18(q){
+   if(!adminOnly||currentProfile?.role!=="admin")throw Error("Acesso restrito.");
+   const reply=await post("runQuery",{structuredQuery:q});
+   if(!Array.isArray(reply)||!reply.length||reply.some(r=>r.error||(!r.document&&!r.readTime)))throw Error("Consulta incompleta. Confira a conexão.");
+   return reply.filter(r=>r.document).map(r=>decode(r.document))
+ }}
 }
 const fmt649=x=>formatDateTimeSP(new Date(bkHistoryTimestampMs(x)));
 const person649=x=>x?.operadorName||x?.turno?.operadorName||"Sem identificação";
@@ -13281,7 +13622,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),method==="commit"?24000:15000);
  try{
  const response=await net659('https://firestore.googleapis.com/v1/'+root+':'+method,{signal:controller.signal,method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.17 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.18 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return await response.json()
  }finally{clearTimeout(timeout)}
  }
@@ -31147,4 +31488,8 @@ html body #openDiffAlert .ckWindow footer #openDiffAlertCloseBtn{flex:1 1 75px!i
 #ckPass .resume642{position:sticky;bottom:0;background:white;padding:12px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid #dae4f0;z-index:3}
 #ckPass .resume642 button{width:100%!important;margin:0!important;min-height:48px!important}
 #ckPass .resume642 p{margin:0 0 10px;overflow-wrap:anywhere}
+#archiveHistory18[hidden],#adminRecovery18[hidden]{display:none!important}
+#adminRecovery18{margin-block:6px!important}
+html body dialog#dialog18:modal{display:block!important;width:min(720px,96vw)!important;max-width:96vw!important;height:auto!important;max-height:94vh!important;max-height:94dvh!important;overflow:auto!important;overscroll-behavior:contain!important;padding:0!important;border:none!important;border-radius:10px!important;margin:auto!important;background:white!important;box-shadow:0 18px 80px #07182b44!important}
+#dialog18::backdrop{background:rgba(7,27,56,.61);backdrop-filter:blur(4px)}
 </style></body></html>
