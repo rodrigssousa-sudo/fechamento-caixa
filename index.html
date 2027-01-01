@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60511"><meta name="ck-release" content="6.5.11"><script>
+<head><meta name="ck-build" content="60513"><meta name="ck-release" content="6.5.13"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.11</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.13</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -11034,9 +11034,9 @@ function ck46Goal(view,done,remaining){
       return `${qtdText} fichas (${formatMoney(money)})`;
     }
 
-    function buildHomeSaldoCopyText(item){
+    function buildHomeSaldoCopyText(item,confirmedDiff){
       const t = item?.turno || {};
-      const diff = item ? displayCashDiff(item) : 0;
+      const diff = confirmedDiff ?? (item ? displayCashDiff(item) : 0);
       const saldo = moneyToNumber(t.saldoLiquido ?? item?.currentSaldoTotal ?? 0);
       const recaManual = moneyToNumber(t.webReca ?? t.reca ?? 0);
       const pendentesTotal = moneyToNumber(t.pendentesTotal || 0);
@@ -12332,12 +12332,12 @@ function diag601(u){
  const m=/^CKB:(\d+\.\d+\.\d+)$/.exec(u.appTime);
  if(!m)return "Versão desconhecida · verificar dispositivo";
  const t=u.lastSessionUpdateAt?.toDate?.();
- return (m[1]==="6.5.11"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
+ return (m[1]==="6.5.13"?"Último acesso informado":"Conferir versão")+" · v"+m[1]+(t?" · "+t.toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"")
 }
 async function report601(user){
  try{
  if(currentProfile.appTime!=null&&!/^CKB:\d+\.\d+\.\d+$/.test(currentProfile.appTime))return;
- await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.11",lastSessionUpdateAt:serverTimestamp()})
+ await updateDoc(doc(db,"users",user.uid),{appTime:"CKB:6.5.13",lastSessionUpdateAt:serverTimestamp()})
  }catch{console.warn("Versão não informada à gestão.")}
 }
 async function latest601(){
@@ -12351,7 +12351,7 @@ async function latest601(){
  return Number(m[1])
  }finally{clearTimeout(end)}
 }
-// 6.5.11: no reload from a submit handler. Only an idle, clean view can navigate.
+// 6.5.13: no reload from a submit handler. Only an idle, clean view can navigate.
 let pending6511=0, checked6511=0, interaction6511=0, timer6511=0, quick6511=false, login6511=false, authReady6511=false;
 function later6511(){
  clearTimeout(timer6511);
@@ -12548,7 +12548,7 @@ function phase48(label,group){
  if(el)el.textContent=label;
  if(group==="history")setGlobalLoading(true,label,"Aguarde a resposta do servidor. Não repita a operação.");
 }
-function ckReset(){authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
+function ckReset(){document.getElementById("proof6513")?.remove();authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
  epoch48++;watch48?.();watch48=null;result48="";busy48=false;
  $("ckState47").textContent=revoked48||"Aguardando sincronização";
  historyUnsubscribe?.();systemUnsubscribe?.();historyUnsubscribe=systemUnsubscribe=null;
@@ -12832,7 +12832,7 @@ function panel650({errors,pending,reviews,edits,groups}){
  '<details class="box650"><summary>Eventos de auditoria <b>'+events.length+'</b></summary><p>Exclusões agrupadas por operação. Até 100 eventos originais. Lotes antigos próximos podem aparecer agrupados por estimativa. Totais limitados à amostra.</p>'+events.join('')+'</details></div>'+
  fold("Fechamentos com edição registrada ("+edits.length+")",edits.map(x=>'<p>'+ckEsc(x)+'</p>').join(''));
 }
-const release649="6.5.11";
+const release649="6.5.13";
 function api649(adminOnly=true){
  const uid=currentUser?.uid,role=currentProfile?.role,epoch=epoch48;
  const root="projects/"+firebaseConfig.projectId+"/databases/(default)/documents";
@@ -13106,7 +13106,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
  const token=await currentUser.getIdToken(),root='projects/'+firebaseConfig.projectId+'/databases/(default)/documents';
  async function post(method,body){
  const response=await net659('https://firestore.googleapis.com/v1/'+root+':'+method,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.11 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
+ if(!response.ok)throw Object.assign(Error((group==="handoffs"?"Recebimento":"Gravação")+" · "+method+" "+response.status+" · "+(response.status===403?"Acesso negado pelo Firestore. Confira o histórico e a passagem de turno. Informe à gestão o horário e a versão 6.5.13 antes de repetir.":response.status===409?"Conflito na consulta. Confira o histórico antes de repetir.":"Sem confirmação. Verifique o histórico.")),{http48:response.status});
  return response.json()
  }
  const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
@@ -13118,10 +13118,43 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch){
   const {name,updateTime}=row.found;
   checks633.set(name,{verify:name,currentDocument:{updateTime}});
  }
+ // Consulta temporária encerrada no primeiro resultado confirmado ou ao expirar.
+ let direct6512=false;
  async function head633(){
-  const snap=await withTimeout(docs659(query(collection(db,"history"),orderBy("submittedAt","desc"),limit(n))),15000,"conferir o histórico");
-  if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||!ckOnline)throw Error("Histórico ainda não sincronizado. Aguarde.");
-  return snap.docs.map(d=>root+"/history/"+d.id);
+  const check=()=>{
+   guard659();
+   if(epoch!==epoch48||revoked48||!currentUser||!ckOnline||stamp!==ckStamp())throw Error("Caixa ou sessão alterados. Confira a entrega.");
+  };
+  check();
+  if(!direct6512){
+   let stop,timer;
+   try{
+    const snap=await new Promise((resolve,reject)=>{
+     timer=setTimeout(()=>resolve(null),3500);
+     stop=onSnapshot(query(collection(db,"history"),orderBy("submittedAt","desc"),limit(n)),{includeMetadataChanges:true},s=>{
+      if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites)resolve(s)
+     },reject)
+    });
+    check();
+    if(snap)return snap.docs.map(d=>root+"/history/"+d.id);
+   }catch(e){
+    if(!["unavailable","deadline-exceeded"].includes(e.code)){
+     if(e.code==="resource-exhausted")fail659(e);
+     throw e
+    }
+   }finally{clearTimeout(timer);stop?.()}
+   direct6512=true;
+   phase48("Conferindo automaticamente com o servidor…",group)
+  }
+  check();
+  const reply=await withTimeout(post("runQuery",{structuredQuery:{
+   from:[{collectionId:"history"}],orderBy:[{field:{fieldPath:"submittedAt"},direction:"DESCENDING"}],limit:n
+  }}),12000,"consultar o servidor. Nenhum envio realizado. Mantenha esta aba aberta");
+  check();
+  if(!Array.isArray(reply)||!reply.length||reply.some(r=>r.error||(!r.document&&!r.readTime)))throw Error("Resposta incompleta do histórico. Nenhum envio realizado.");
+  const names=reply.filter(r=>r.document).map(r=>r.document.name);
+  if(names.length>n||new Set(names).size!==names.length||names.some(name=>!name?.startsWith(root+"/history/"))||(last&&!names.length))throw Error("Histórico incompleto. Nenhum envio realizado.");
+  return names;
  }
  let rows,transaction,names633;
  if(common633){
@@ -13388,7 +13421,23 @@ function ckBegin(){
       </div>`;
     }
 
-    function abrirModalConfirmacaoFechamento({ turnoAtual, turnoAnterior, diagnostico, onConfirmar }){
+    function message6513(turno,diff,id){
+ return (id?"FECHAMENTO CONFIRMADO · "+id.slice(0,15):"PRÉVIA — FECHAMENTO NÃO CONFIRMADO")+"\n"+buildHomeSaldoCopyText({turno,operadorName:turno.operadorName},diff)
+}
+async function copy6513(text,box,status){
+ try{await navigator.clipboard.writeText(text);status.textContent="Copiado. Cole no grupo do WhatsApp."}
+ catch{box.hidden=false;box.value=text;box.focus();box.select();status.textContent="Toque e segure o texto e escolha Copiar."}
+}
+function proof6513(text){
+ const d=document.createElement("dialog");d.id="proof6513";
+ d.style.cssText="width:min(94vw,460px);max-height:90dvh;padding:16px;border:0;border-radius:8px;color:#102e51;background:white;margin:auto";
+ d.innerHTML='<h2>Fechamento confirmado</h2><textarea readonly aria-label="Dados do fechamento" style="font:15px/1.5 system-ui;width:100%;height:42vh;resize:none;margin:12px 0"></textarea><button type="button" style="width:100%;background:#1557ce;color:white;min-height:48px">Copiar para WhatsApp</button><p role="status">O turno já foi salvo.</p><button type="button" style="width:100%;min-height:44px;background:white;color:#12365a">Voltar ao início</button>';
+ const box=d.querySelector("textarea");box.value=text;
+ d.querySelector("button").onclick=()=>copy6513(text,box,d.querySelector("p"));
+ d.lastElementChild.onclick=()=>d.close();d.onclose=()=>d.remove();
+ document.body.append(d);d.showModal()
+}
+function abrirModalConfirmacaoFechamento({ turnoAtual, turnoAnterior, diagnostico, onConfirmar }){
       fecharModalFechamento();
 
       const quedasHtml = diagnostico.quedas.length
@@ -13414,7 +13463,10 @@ ${turnoAnterior&&Math.abs(diagnostico.totalImpacto)>Math.abs(diagnostico.baseAnt
 <div class="label">Variações em ARS</div>
 ${diagnostico.quedas.length?quedasHtml:""}${diagnostico.subidas.length?subidasHtml:""}
 <p>${escapeHtml(ckExplanation(diagnostico,turnoAnterior))}</p>
-${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória<textarea id="ckReason" maxlength="600" placeholder="Descreva a diferença para a gestão"></textarea></label>':''}</section>
+${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória<textarea id="ckReason" maxlength="600" placeholder="Descreva a diferença para a gestão"></textarea></label>':''}
+<button type="button" class="sec" style="width:100%;min-height:44px" id="preview6513">Copiar prévia</button>
+<p role="status" id="info6513">Para salvar o turno, toque em Confirmar fechamento.</p>
+<textarea readonly hidden id="manual6513" aria-label="Prévia" style="width:100%;height:160px"></textarea></section>
             <footer>
               <button type="button" class="sec" id="bkBackClosingBtn">Voltar e corrigir</button>
               <button type="button" id="bkConfirmClosingBtn" class="confirmar">Confirmar fechamento</button>
@@ -13425,6 +13477,7 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
 
       document.body.insertAdjacentHTML("beforeend", html);
 
+      $("preview6513").onclick=()=>copy6513(message6513(turnoAtual,diagnostico.totalImpacto),$("manual6513"),$("info6513"));
       const backBtn = document.querySelector("#bkBackClosingBtn");
       const confirmBtn = document.querySelector("#bkConfirmClosingBtn");
 
@@ -13483,6 +13536,7 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
         const prev=ckLast();
         const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ck4:"+(prev?.id||"first")));
         const id="CK-"+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+        let proofText;try{proofText=message6513(turno,diff,id)}catch(e){console.warn(e)}
         await ckWrite("history",id,{
           previousClosingId:prev?.id||null,ckReason:reason,
           ...(prev?{passage47:{id:prev.id,uid:currentUser.uid,mode:"received",reason:"",revision:rev643(ckReceived),shared:!!ckReceived?.move643?.shared}}:{}),openingBase:baseForNextClosing(),
@@ -13508,9 +13562,9 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
           createdBy:currentUser?.uid||null,
           createdByEmail:currentUser?.email||null
         },stamp,"submittedAt");
-        await addAudit("save_closing",`Fechamento ${id} salvo por ${turno.operadorName}`);
-        clearClosingForm();bkCaptureClosingBaseline();
-        showScreen("Home");alert("Fechamento confirmado · "+id.slice(0,15)+". Aguarde o recebimento do próximo operador.");
+        void addAudit("save_closing",`Fechamento ${id} salvo por ${turno.operadorName}`);
+        try{clearClosingForm();bkCaptureClosingBaseline();showScreen("Home");if(!proofText)throw Error("Comprovante indisponível");proof6513(proofText)}
+        catch(uiError){console.warn(uiError);alert("Fechamento confirmado · "+id.slice(0,15)+". Não repita. Consulte o histórico.")}
       }catch(e){
         alert(friendlyError(e));
         throw e;
