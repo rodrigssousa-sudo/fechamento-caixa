@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60523"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60524"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60523</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60524</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -12837,13 +12837,72 @@ async function qFinancial19(group,id,data,post,transaction,key){
  const [line,entry]=await qRead19(["queue19/line","closingQueue19/"+key],post,transaction);
  return qChange19(line,entry,key,"done","",id).writes
 }
+// A posição é única. Um rascunho mais novo pode ser revisado pelo titular
+// na mesma posição sem regravar o envio original ou criar outra entrega.
+function qNet24(d){
+ const [re,su,pp,ga]=d.values.slice(0,4).map(ckCent);
+ return re+ga+400n*(su+pp)-d.lists[0].reduce((n,r)=>n+ckCent(r[1]),0n)+d.lists[1].reduce((n,r)=>n+ckCent(r[2]),0n)
+}
+function qNewer24(entry,remote){
+ if(!entry||entry.state!=="waiting"||!entry.uid||!entry.source)return null;
+ const original=qValidate19(entry);
+ const mine=entry.uid===currentUser?.uid;
+ if(!mine&&!isAdmin())return null;
+ const saved=mine?ownLocal19(entry.uid):[];
+ if(remote){
+  if(remote.uid!==entry.uid||remote.source!==entry.source)throw Error("O rascunho não corresponde à entrega. Atualize a fila.");
+  if(remote.state==="confirmed")throw Error("Há indicação de confirmação. Confira o histórico antes de continuar.");
+  saved.push(remote)
+ }
+ const variants=[];
+ for(const row of saved){
+  if(row.source!==entry.source||row.uid!==entry.uid)continue;
+  try{
+   const d=JSON.parse(row.payload);
+   if(!validDraft19(d)||d.source!==entry.source||d.time<=original.time)continue;
+   if(row===remote&&ckTime(row.updatedAt)<ckTime(entry.at))continue;
+   if(d.manual!==true)d.values[4]=localInputSP(new Date(d.time));
+   d.reason=d.reason||"";
+   if(qFingerprint19(d)===qFingerprint19(original))continue;
+   d.net19=Number(qNet24(d));d.manual=true;
+   const verified=qValidate19({source:entry.source,payload:JSON.stringify(d)});
+   variants.push(verified)
+  }catch{/* Uma cópia incompleta permanece disponível em Meus rascunhos. */}
+ }
+ return variants.sort((a,b)=>b.time-a.time)[0]||null
+}
+// Preservar a cópia da nuvem antes de revisar outra versão na mesma origem.
+function qKeep24(entry,row,selected){
+ if(!row||row.uid!==currentUser?.uid||row.source!==entry.source||row.state==="confirmed")return;
+ let prior;try{prior=JSON.parse(row.payload)}catch{return}
+ if(!validDraft19(prior)||prior.source!==entry.source||prior.time<=qValidate19(entry).time)return;
+ if(prior.manual!==true)prior.values[4]=localInputSP(new Date(prior.time));
+ if(qFingerprint19(prior)===qFingerprint19(selected))return;
+ prior.manual=true;
+ const raw=JSON.stringify(prior);
+ try{
+  const slots=ownSlots19(row.uid);
+  if(slots.some(slot=>slot!==draftSlot19&&localStorage.getItem(slot)===raw))return;
+  if(slots.length>=24||raw.length>80000)throw Error();
+  const slot=prefixDraft19(row.uid)+unique631();
+  localStorage.setItem(slot,raw);
+  if(localStorage.getItem(slot)!==raw)throw Error()
+ }catch{throw Error("Não foi possível guardar a outra versão neste aparelho. Confira os rascunhos antes de continuar.")}
+}
+function qRepeated24(rows,last){
+ const old=last?.turno?.outflows||[];
+ return rows.filter(r=>moneyToNumber(r[2])>0&&r[1]&&old.some(x=>(x.subcategory||x.category)===r[1]&&ckCent(x.value)===ckCent(r[2])))
+}
+function qWarning24(d){
+ const matches=qRepeated24(d.lists[1],ckLast());
+ return matches.length?"O fechamento anterior também tem "+matches.map(x=>outflowCategoryLabel(x[1])+" de "+formatMoney(moneyToNumber(x[2]))).join(", ")+". Mantenha apenas se for outra saída.":""
+}
 function qValidate19(entry){
  const d=JSON.parse(entry.payload),str=x=>typeof x==="string";
  if(!validDraft19(d)||d.source!==entry.source||!Array.isArray(d.values)||d.values.length!==fields47.length||!d.values.every(str)||!d.values.slice(0,4).every(x=>/\d/.test(x))||
   !Array.isArray(d.lists)||d.lists.length!==2||!d.lists.every(rows=>Array.isArray(rows)&&rows.length<=500&&rows.every(r=>Array.isArray(r)&&r.length===3&&r.every(str)))||
   !Number.isFinite(Date.parse(d.values[4]))||!str(d.reason)||!Number.isSafeInteger(d.net19))throw Error("Formato do envio inválido. Consulte a gestão.");
- const [re,su,pp,ga]=d.values.slice(0,4).map(ckCent);
- const net=re+ga+400n*(su+pp)-d.lists[0].reduce((n,r)=>n+ckCent(r[1]),0n)+d.lists[1].reduce((n,r)=>n+ckCent(r[2]),0n);
+ const net=qNet24(d);
  if(Number(net)!==d.net19)throw Error("A composição deste envio não confere. Solicite revisão.");
  return d
 }
@@ -12920,7 +12979,7 @@ function queueLabel23(key,entry){
 }
 const qFingerprint19=d=>JSON.stringify([d.values,d.lists,d.reason]);
 function qReview19(){
- draft47();backup16("review");
+ draft47();if(!qMyKey19())backup16("review");
  if(!qReady19||!ready47||!ckOnline||ckError||!navigator.onLine){
   alert(qError19||"Aguardando a conexão. Mantenha os dados preenchidos e use Copiar prévia. Confira a fila e o histórico antes de tentar novamente.");return
  }
@@ -12964,8 +13023,10 @@ function qPanel19(draft=null,toReview=false){
   el("changed").hidden=!changed||(!admin&&readyToRestore21());
   for(const paint of paints23)paint(changed)
  };
- function bindEntry23(container,key,entry,valid,button,label,prefix){
-  if(button)button.onclick=()=>run(()=>restore(key,entry));
+ function bindEntry23(container,key,entry,valid,button,label,prefix,variant=null){
+  if(button)button.onclick=()=>run(()=>restore(key,entry,variant,false));
+  const use=container.querySelector("#useDraft24");
+  if(use)use.onclick=()=>run(()=>restore(key,entry,variant,true));
   paints23.push(()=>{
    const pos=qLine19.ids.indexOf(key)+1;
    const can=valid&&entry.uid===uid&&eligible23(key,uid);
@@ -12976,6 +13037,10 @@ function qPanel19(draft=null,toReview=false){
     if(el("title").textContent!==title)el("title").textContent=title
    }
    if(button){button.hidden=!can;button.disabled=!can}
+   if(use){use.hidden=!can;use.disabled=!can}
+   const diff24=container.querySelector(".warn24");
+   if(diff24&&variant){diff24.textContent=qWarning24(variant);diff24.hidden=!diff24.textContent}
+   const extra=container.querySelector(".new24");if(extra)extra.hidden=!pos;
    const manage=container.querySelector(".manage23");
    if(manage)manage.hidden=ckReceived?.queueKey19===key||displayed23.rev!==qLine19.rev||!syncedQueue23();
    const title=container.querySelector(".name23");
@@ -13000,16 +13065,29 @@ function qPanel19(draft=null,toReview=false){
  };
  const copy=(button,text)=>button.onclick=()=>{if(active()){dlg.scrollTop=0;copy6513(text,manual,msg,"Prévia copiada. O fechamento ainda não está confirmado.")}};
  const reload=()=>{content.innerHTML='<div class="actions"><button id="reload">Atualizar fila</button></div>';el("reload").onclick=()=>run(list)};
- async function restore(key,entry){
-  const [l,e]=await qRead19(["queue19/line","closingQueue19/"+key]);guard();qAdopt19(l);
+ async function restore(key,entry,shown=null,useLatest=false){
+  const [l,e,remote]=await qRead19(["queue19/line","closingQueue19/"+key,"closingDrafts16/"+key]);guard();qAdopt19(l);
   if(!eligible23(key,uid)||l?.ids[0]!==key||e?.state!=="waiting"||e.uid!==uid||e.payload!==entry.payload)throw Error("A ordem ou a entrega mudou. Atualize a fila.");
-  const d=qValidate19(e);
-  if(ckDraft&&qFingerprint19(snapshot16())!==qFingerprint19(d)&&!confirm("Há outro preenchimento neste aparelho. Guardar o rascunho atual e abrir o envio da fila?"))return;
+  const newer=qNewer24(e,remote);
+  if((!!newer!==!!shown)||(newer&&qFingerprint19(newer)!==qFingerprint19(shown))){
+   toReview=false;await list();msg.textContent="O preenchimento mudou. Compare as versões antes de continuar.";return
+  }
+  const d=useLatest?newer:qValidate19(e);
+  if(!d)throw Error("Atualize a fila para revisar.");
+  if(newer&&!useLatest&&!confirm("Existe um rascunho mais recente. Revisar o envio anterior de "+formatMoney(d.net19/100)+" mesmo assim?"))return;
+  if(ckDraft&&qFingerprint19(snapshot16())!==qFingerprint19(d)&&!confirm("Há outro preenchimento neste aparelho. Guardar a cópia local e abrir os valores escolhidos?"))return;
+  qKeep24(e,remote,d);
   const last=ckLast();
   loadForm19({...d,source:last.id,parent19:parentDraft19(d,last.id),stamp:ckStamp(),manual:true});
   if(Number(ckCent(ckExact(getTurnFromForm())))!==d.net19)throw Error("Confira a composição na fila. O total diverge do original.");
   qBound19=key;ckDeskRender();
   guard();dlg.remove();ckDeskRender();
+  if(newer){
+   const warn=qWarning24(d);
+   const note=(useLatest?"Rascunho mais recente":"Envio anterior")+" · "+dateLabel(closingISO17(d.values[4]))+" · "+formatMoney(d.net19/100)+". Confira o horário e os valores antes de revisar.";
+   $("status16").textContent=note+(warn?" "+warn:"");
+   notice601(warn||note);return
+  }
   // Retoma o original, sem gravar o aceite nem exigir outra visita ao formulário.
   if(readyToRestore21()&&!qHold19()){
    setTimeout(()=>{if(qActive19(uid,epoch)&&qBound19===key&&admin===isAdmin()&&!qHold19()&&isScreenActive("Close"))void saveClosing()},0);
@@ -13022,10 +13100,27 @@ function qPanel19(draft=null,toReview=false){
   el("title").textContent="Fila de fechamentos";el("changed").hidden=true;displayed23=null;paints23.length=0;reload();
   const [line]=await qRead19(["queue19/line"]);guard();qAdopt19(line);
   const ids=line?.ids||[],keys=ids.filter(k=>admin||qMine19(k,uid)),rows=[];
-  for(let i=0;i<keys.length;i+=12){rows.push(...await qRead19(keys.slice(i,i+12).map(k=>"closingQueue19/"+k)));guard()}
+  const copies24=new Map();
+  for(let i=0;i<keys.length;i+=10){
+   const batch=keys.slice(i,i+10),draftKeys=batch.filter(k=>qMine19(k,uid)||admin&&k===ids[0]);
+   const result=await qRead19([...batch.map(k=>"closingQueue19/"+k),...draftKeys.map(k=>"closingDrafts16/"+k)]);guard();
+   rows.push(...result.slice(0,batch.length));
+   draftKeys.forEach((k,n)=>copies24.set(k,result[batch.length+n]))
+  }
   if(qLine19.rev!==(line?.rev||0))throw Error("A fila mudou. Toque em Atualizar fila.");
   const headKey=ids[0],head=rows[keys.indexOf(headKey)];
-  if(toReview&&headKey&&qFirst19()===headKey&&readyToRestore21()&&head?.uid===uid&&head.state==="waiting"){
+  const variants=new Map(),issues=new Map();
+  const compare=keys.filter(k=>qMine19(k,uid)||admin&&k===headKey);
+  if(compare.length){
+   const backups=compare.map(k=>copies24.get(k));
+   if(qLine19.rev!==(line?.rev||0))throw Error("A fila mudou. Toque em Atualizar fila.");
+   compare.forEach((k,i)=>{
+    const row=rows[keys.indexOf(k)];
+    if(!row||row.uid+"_"+row.source!==k){issues.set(k,"Confira a origem deste envio.");return}
+    try{variants.set(k,qNewer24(row,backups[i]))}catch(e){issues.set(k,e.message)}
+   })
+  }
+  if(toReview&&!variants.get(headKey)&&!issues.has(headKey)&&headKey&&qFirst19()===headKey&&readyToRestore21()&&head?.uid===uid&&head.state==="waiting"){
    toReview=false;await restore(headKey,head);if(!dlg.isConnected)return
   }
   displayed23={rev:line?.rev||0};
@@ -13073,7 +13168,25 @@ function qPanel19(draft=null,toReview=false){
    el("items").append(node);
    if(d){node.querySelector("pre").textContent=txt;const b=node.querySelector(".copy");if(i===0)b.id="qcopy19";copy(b,txt);
    }
-   bindEntry23(node,key,entry,!!d,node.querySelector("#qrestore19"),node.querySelector(".state23"),d?dateLabel(closingISO17(d.values[4]))+" · ":"");
+   const recent=variants.get(key),older=node.querySelector("#qrestore19");
+   if(d&&recent){
+    const originalDetails=node.querySelector("details");
+    const box=document.createElement("div");box.className="new24 note";
+    box.style.marginTop="12px";
+    box.innerHTML='<div class="row"><strong>Rascunho mais recente</strong><b></b></div><small></small><p class="warn24" style="color:#874200;margin:8px 0"></p><details><summary>Conferir rascunho</summary><pre></pre></details><div class="actions">'+(mine?'<button hidden class="main" id="useDraft24">Revisar rascunho</button>':'')+'<button class="copy24">Copiar rascunho</button></div>';
+    box.querySelector("b").textContent=formatMoney(recent.net19/100);
+    box.querySelector("small").textContent=dateLabel(closingISO17(recent.values[4]))+" · "+(mine?"Escolha uma versão para o mesmo turno.":"Somente o titular pode escolher a versão.");
+    const preview=qText19(entry,recent).replace("PENDENTE ·","RASCUNHO ·");
+    box.querySelector("pre").textContent=preview;copy(box.querySelector(".copy24"),preview);
+    node.querySelector(".state23").after(box);
+    originalDetails.querySelector("summary").textContent="Conferir envio anterior";
+    if(older){older.className="";older.textContent="Revisar envio anterior";older.id="useOriginal24"}
+    node.querySelector("button.copy").textContent="Copiar envio anterior"
+   }
+   if(issues.has(key)){
+    const why=document.createElement("p");why.textContent=issues.get(key);node.append(why)
+   }
+   bindEntry23(node,key,entry,!!d&&!issues.has(key),older,node.querySelector(".state23"),d?dateLabel(closingISO17(d.values[4]))+" · ":"",recent);
    node.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>run(async()=>{
     const reason=node.querySelector("textarea").value.trim(),op=b.dataset.op;
     if(reason.length<8)throw Error("Informe o motivo com pelo menos 8 caracteres.");
@@ -13458,13 +13571,14 @@ async function open16(admin=false,local=false,cursor=""){
  el("hr","");el("strong",title);
  if(items.some(x=>x.r!==r&&x.r.source===r.source))el("p","Mesma entrega em mais de uma tentativa. Confira a sequência.");
  if(done)el("p","Há um fechamento deste usuário para a entrega. Confira no Histórico.");
- else if(sent)el("p","Consulte a fila de fechamentos para continuar. Não reenvie.");
+ else if(sent)el("p","Existe um envio para a mesma entrega. Compare os valores na fila antes de escolher.");
  else if(prior)el("p",!admin&&own?"Entrega anterior · revise com a nova base":"Entrega anterior · somente consulta");
  const text=title+"\n"+(local?localText17(d):describe16(d))+"\nEntrega de origem: "+(r.source||"a sincronizar");
  const box=el("textarea","");box.readOnly=true;box.value=text;box.style.cssText="width:100%;height:185px;font:15px/1.5 system-ui;color:#153555";
  const msg=el("p","");
  btn("Copiar prévia",()=>copy6513(text,box,msg));
  if(local||!own)continue;
+ if(!done&&sent)btn("Comparar na fila",()=>{if(active()){p.remove();qPanel19()}});
  if(!done&&!sent&&source&&(!admin||!prior)&&!warn)btn("Recuperar para revisar",async e=>{
   const b=e.currentTarget;b.disabled=true;
   const valid=()=>active()&&ckOnline&&ready47&&source===ckLast()?.id&&!savingClosing&&!busy48&&!qBusy19;
@@ -14816,6 +14930,10 @@ async function receiveOnConfirm21(r,turno){
         turno.supervisorName = currentProfile?.supervisorName || (isSupervisor()?profileName():null) || null;
 
         const turnoAnterior = bkSortHistoryDesc([...calculationHistory()]).find(x=>!isAdjustmentItem(x));
+        if(qBound19){
+         const warning=qWarning24(snapshot16());
+         if(warning&&!confirm(warning+"\nConfirma que esta retirada é nova? Cancele para revisar."))return
+        }
         const pay62=paymentRows62(turno.outflows);
  if(Object.keys(pay62).length&&!confirm(summary62(pay62)+"\nConfira se estas saídas já foram lançadas em Ajuste rápido. Prosseguir?"))return;
  const zeros=ckKeys.map((k,i)=>turno[k]===0&&moneyToNumber(turnoAnterior?.turno?.[k])>0?ckNames[i]:null).filter(Boolean);
