@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60524"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60525"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60524</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60525</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -12136,7 +12136,7 @@ function renderHistory(){historyTools17();
         return `<div class="history-item ${ajuste ? 'history-adjustment' : 'history-closing'}" data-receipt="${item.id}" style="cursor:pointer;">
           <div class="history-top">
             <strong>${operador} ${ajuste ? '<span class="badge" style="margin-left:6px;">AJUSTE</span>' : ''}${lastEditableBadge}</strong>
-            <span>${dateLabel(historyItemDate(item))}</span>
+            <span>${!ajuste&&item.turno?.manualTime16&&item.turno.closingDate&&Number.isFinite(Date.parse(item.turno.closingDate))?dateLabel(item.turno.closingDate)+(dateLabel(item.turno.closingDate)!==dateLabel(historyItemDate(item))?'<br><small>Registro · '+dateLabel(historyItemDate(item))+'</small>':''):dateLabel(historyItemDate(item))}</span>
           </div>
           <div class="history-values">
             <div><span class="muted">Saldo líquido</span><b>${formatMoney(saldo)}</b></div>
@@ -12759,9 +12759,10 @@ function qPaint19(){
  if(!hint||!currentUser||revoked48)return;
  if(qReady19&&ready47&&ckOnline&&qFree19()&&!restricted&&!busy48&&!ckBusy&&!savingClosing&&!ckError&&!until659&&!checking659&&navigator.onLine)
   $("ckState47").textContent="Aceite automático ao confirmar. O rascunho não reserva o caixa.";
- const note=qError19||(!qReady19?"Consultando fila…":ready&&restricted?
-   "É a sua vez. Confira os dados enviados com a base atual antes de confirmar.":pos&&restricted?
-   (qOther19()?"Seu envio está salvo. Aguarde o fechamento de "+ckReceived.receiver+".":"Seu envio está salvo. Aguarde a sua vez para conferir a base."):restricted?
+ const holder25=qOwner19()&&!ckReceived.queueKey19&&!!total;
+ const note=qError19||(holder25?"O próximo operador já enviou os saldos. Feche o seu turno com a hora e os valores reais da entrega. A fila avança automaticamente.":!qReady19?"Consultando fila…":ready&&restricted?
+   "Pronto para concluir. Confira a nova base e confirme na sua conta. Não é preciso aprovação.":pos&&restricted?
+   (qOther19()?"Seu envio está salvo. Falta o fechamento de "+ckReceived.receiver+". A fila avança automaticamente.":"Seu envio está salvo. Aguarde a sua vez para conferir a base."):restricted?
    (qOther19()?"Turno em aberto com "+ckReceived.receiver+". ":"Há um envio anterior. ")+"Confira quem está com o caixa. Guarde a prévia se o turno anterior ainda estiver aberto.":"");
  if(note){
   hint.textContent=note;if(!busy48&&!savingClosing)$("ckState47").textContent=note;
@@ -12835,6 +12836,8 @@ async function qFinancial19(group,id,data,post,transaction,key){
   return [qNew19("queueClaims19/"+key,{uid:currentUser.uid,source:id},["at"])]
  }
  const [line,entry]=await qRead19(["queue19/line","closingQueue19/"+key],post,transaction);
+ if(!entry||entry.uid!==currentUser.uid||entry.state!=="waiting"||key!==entry.uid+"_"+entry.source)throw Error("Envio indisponível. Confira o histórico.");
+ qValidate19(entry);
  return qChange19(line,entry,key,"done","",id).writes
 }
 // A posição é única. Um rascunho mais novo pode ser revisado pelo titular
@@ -13125,11 +13128,24 @@ function qPanel19(draft=null,toReview=false){
   }
   displayed23={rev:line?.rev||0};
   content.insertAdjacentHTML("afterbegin",'<div id="status23" class="note" role="status"></div><div id="items"></div>');
+  const ownerBox25=document.createElement("div");
+  ownerBox25.className="note";ownerBox25.hidden=true;
+  ownerBox25.innerHTML='<p>Seu turno vem primeiro. Confira os saldos e informe a hora em que entregou o caixa. O próximo operador poderá confirmar o próprio turno em seguida.</p><div class="actions"><button class="main" id="ownerClose25" type="button">Fechar meu turno</button></div>';
+  el("items").before(ownerBox25);
+  const ownerNow25=()=>active()&&syncedQueue23()&&qOwner19()&&!ckReceived.queueKey19&&!!qFirst19()&&!qMyKey19()&&!gate47()&&receiptKey21(ckReceived)===shownReceipt23&&ckStamp()===shownBase23;
+  el("ownerClose25").onclick=()=>{
+   if(!ownerNow25()||qBusy19||busy48||savingClosing||ckBusy)return;
+   dlg.remove();showScreen("Close");
+   if(!$("webReca").getClientRects().length)$("toggleClosingTurnFormBtn")?.click();
+   $("closingDate")?.scrollIntoView({block:"center"})
+  };
   paints23.push(changed=>{
+   ownerBox25.hidden=!ownerNow25();
+   if(ids.length&&!keys.length)el("items").hidden=!ownerBox25.hidden;
    const n=qLine19.ids.length;
    const caption=!n?"Nenhum fechamento na fila.":n===1?"1 envio aguardando confirmação.":n+" envios aguardando confirmação.";
    const ctx=!syncedQueue23()?"Aguardando sincronização.":qOther19()?"Turno atual com "+ckReceived.receiver+".":qOwner19()?"Turno atual em seu nome.":"";
-   el("status23").textContent=[caption,ctx,n?"Somente o responsável pode confirmar. A prévia não movimenta o caixa.":""].filter(Boolean).join(" ");
+   el("status23").textContent=[caption,ctx,n?"Cada operador confirma o próprio turno, sem aprovação. A prévia não movimenta o caixa.":""].filter(Boolean).join(" ");
    const correction=el("resolveReceipt21");
    if(correction)correction.hidden=changed||!syncedQueue23()||receiptKey21(ckReceived)!==shownReceipt23||ckStamp()!==shownBase23
   });
@@ -13173,20 +13189,23 @@ function qPanel19(draft=null,toReview=false){
     const originalDetails=node.querySelector("details");
     const box=document.createElement("div");box.className="new24 note";
     box.style.marginTop="12px";
+    node.querySelector(".row b").textContent=formatMoney(recent.net19/100);
+    const stamp25=dateLabel(closingISO17(d.values[4]))+" · "+formatMoney(d.net19/100);
+    const earlier25=document.createElement("small");earlier25.textContent="Versão anterior · "+stamp25;
     box.innerHTML='<div class="row"><strong>Rascunho mais recente</strong><b></b></div><small></small><p class="warn24" style="color:#874200;margin:8px 0"></p><details><summary>Conferir rascunho</summary><pre></pre></details><div class="actions">'+(mine?'<button hidden class="main" id="useDraft24">Revisar rascunho</button>':'')+'<button class="copy24">Copiar rascunho</button></div>';
     box.querySelector("b").textContent=formatMoney(recent.net19/100);
-    box.querySelector("small").textContent=dateLabel(closingISO17(recent.values[4]))+" · "+(mine?"Escolha uma versão para o mesmo turno.":"Somente o titular pode escolher a versão.");
     const preview=qText19(entry,recent).replace("PENDENTE ·","RASCUNHO ·");
     box.querySelector("pre").textContent=preview;copy(box.querySelector(".copy24"),preview);
-    node.querySelector(".state23").after(box);
+    node.querySelector(".state23").after(box,earlier25);
     originalDetails.querySelector("summary").textContent="Conferir envio anterior";
     if(older){older.className="";older.textContent="Revisar envio anterior";older.id="useOriginal24"}
+    box.querySelector("small").textContent=dateLabel(closingISO17(recent.values[4]))+" · "+(mine?"Confira esta versão. Só um fechamento será registrado.":"O envio e a correção representam um único turno.");
     node.querySelector("button.copy").textContent="Copiar envio anterior"
    }
    if(issues.has(key)){
     const why=document.createElement("p");why.textContent=issues.get(key);node.append(why)
    }
-   bindEntry23(node,key,entry,!!d&&!issues.has(key),older,node.querySelector(".state23"),d?dateLabel(closingISO17(d.values[4]))+" · ":"",recent);
+   bindEntry23(node,key,entry,!!d&&!issues.has(key),older,node.querySelector(".state23"),d?dateLabel(closingISO17((recent||d).values[4]))+" · ":"",recent);
    node.querySelectorAll("[data-op]").forEach(b=>b.onclick=()=>run(async()=>{
     const reason=node.querySelector("textarea").value.trim(),op=b.dataset.op;
     if(reason.length<8)throw Error("Informe o motivo com pelo menos 8 caracteres.");
@@ -13351,6 +13370,26 @@ function snapshot16(){
  return {schema:601,parent19:oldDraft19,reason:reason601,source:ckSource,stamp:ckDraft,time:Date.now(),manual:manual16,
  values:fields47.map(k=>$(k)?.value||""),lists:["pendingList","outflowList"].map(id=>[...$(id).querySelectorAll(".row-item")].map(row=>[...row.querySelectorAll("input,select")].map(i=>i.value)))}
 }
+let retrySlot25=null;
+async function backupSource25(uid,source,epoch){
+ const key=uid+"_"+source;
+ if(retrySlot25?.epoch===epoch&&retrySlot25.key===key)return retrySlot25.task;
+ if(!qOwner19()||ckReceived.closingId!==source||ckReceived.queueKey19||!/^CK-[0-9a-f]{64}$/.test(source))return source;
+ const task=qRead19(["closingDrafts16/"+key]).then(([row])=>{
+  if(row&&(row.uid!==uid||row.source!==source))throw Error("Rascunho incompatível.");
+  return row?.state==="confirmed"?"redo25-"+source:source
+ });
+ retrySlot25={key,epoch,task};
+ try{return await task}catch(e){if(retrySlot25?.task===task)retrySlot25=null;throw e}
+}
+function normalizeRetry25(row){
+ if(!/^redo25-CK-[0-9a-f]{64}$/.test(row.source))return row;
+ try{
+  const source=row.source.slice(7),d=JSON.parse(row.payload);
+  if(d.source===source&&validDraft19(d))return {...row,source,replacement25:true}
+ }catch{}
+ return row
+}
 function backup16(state="draft",delay=0){
  try{
  clearTimeout(timer16);
@@ -13368,8 +13407,13 @@ function backup16(state="draft",delay=0){
  if(!valid()||delay659()||checking659||!navigator.onLine)return;
  if(state!=="confirmed"&&ownConfirmed17(source))return;
  try{
- await setDoc(doc(db,"closingDrafts16",uid+"_"+source),{uid,source,name,payload,state,updatedAt:serverTimestamp()});
- say("Rascunho salvo · fechamento ainda não confirmado")
+ const dest=await backupSource25(uid,source,epoch);
+ if(state==="confirmed"){
+  if(epoch!==epoch48||currentUser?.uid!==uid||revoked48)return;
+  if(retrySlot25?.key===uid+"_"+source)retrySlot25=null
+ }else if(!valid()||ownConfirmed17(source))return;
+ await setDoc(doc(db,"closingDrafts16",uid+"_"+dest),{uid,source:dest,name,payload,state,updatedAt:serverTimestamp()});
+ say(state==="confirmed"?"Fechamento confirmado no histórico.":"Rascunho salvo · fechamento ainda não confirmado")
  }catch{say("Cópia online indisponível. Copie a prévia antes de sair.")}
  };
  if(delay)timer16=setTimeout(send,delay);else void send()
@@ -13547,9 +13591,11 @@ async function open16(admin=false,local=false,cursor=""){
   if(!cursor)rows.push(...ownLocal19(uid))
  }
  if(!active())return p.remove();
+ const inactive25=r=>r.state==="confirmed"&&!r.replacement25&&r.source===source&&ready47&&ckOnline&&ckReceived?.receiverUid===r.uid&&ckReceived.closingId===source&&!ownConfirmed17(source,r.uid);
+ rows=rows.map(normalizeRetry25);
  const states=local||admin||warn?new Map():await queueStatuses19(uid,rows);
  if(!active())return p.remove();
- const closed=new Set(rows.filter(r=>r.uid===uid&&r.state==="confirmed").map(r=>r.source));
+ const closed=new Set(rows.filter(r=>r.uid===uid&&r.state==="confirmed"&&!inactive25(r)).map(r=>r.source));
  const drafts=new Map();
  let invalid=0;
  for(const r of rows){
@@ -13566,11 +13612,12 @@ async function open16(admin=false,local=false,cursor=""){
  for(const {r,d,slots} of items){
  const own=r.uid===uid,prior=r.source!==source;
  const queue=own&&states.get(r.source),sent=queue==="waiting",done=r.state==="confirmed"||ownConfirmed17(r.source,r.uid)||own&&(closed.has(r.source)||queue==="done");
- const status=local?"Prévia":done?"Consulte o histórico":sent?"Na fila":queue==="withdrawn"?"Envio arquivado":r.slot||r.tab?"Cópia no dispositivo":({review:"Em revisão",draft:"Rascunho",unconfirmed:"Sem confirmação"})[r.state]||"Conferir";
+ const status=local?"Prévia":inactive25(r)?"Cópia anterior sem fechamento ativo":done?"Consulte o histórico":sent?"Na fila":queue==="withdrawn"?"Envio arquivado":r.slot||r.tab?"Cópia no dispositivo":({review:"Em revisão",draft:"Rascunho",unconfirmed:"Sem confirmação"})[r.state]||"Conferir";
  const title=r.name+" · "+status+(r.updatedAt?" · "+dateLabel(r.updatedAt):"");
  el("hr","");el("strong",title);
  if(items.some(x=>x.r!==r&&x.r.source===r.source))el("p","Mesma entrega em mais de uma tentativa. Confira a sequência.");
- if(done)el("p","Há um fechamento deste usuário para a entrega. Confira no Histórico.");
+ if(inactive25(r))el("p","Este registro antigo está fora do histórico ativo. Informe os saldos reais em Fechar turno.");
+ else if(done)el("p","Confira o comprovante no Histórico. Esta cópia não movimenta o caixa.");
  else if(sent)el("p","Existe um envio para a mesma entrega. Compare os valores na fila antes de escolher.");
  else if(prior)el("p",!admin&&own?"Entrega anterior · revise com a nova base":"Entrega anterior · somente consulta");
  const text=title+"\n"+(local?localText17(d):describe16(d))+"\nEntrega de origem: "+(r.source||"a sincronizar");
@@ -14431,11 +14478,17 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch,reviewReceipt21
  }
  if(group==="history"&&data.type==="closing"&&(data.previousClosingId!==(last?.id||null)||data.operadorUid!==who))throw Error("Entrega ou usuário alterado. Revise o fechamento.");
  if(group==="history"&&last&&!quick5){
+ verifyReview21(reviewReceipt21.review);
  const pass=await post("batchGet",{documents:[root+"/handoffs/"+last.id],transaction});
  if(common633&&pass[0]?.found)guard633(pass[0]);
  const f=pass[0]?.found;
  const rec=f?effective643(ckDecode({mapValue:{fields:f.fields}})):null;
- if(!rec||receiptKey21(rec)!==reviewReceipt21||receiptKey21(rec)!==receiptKey21(ckReceived)||data.passage47?.mode!=="received"||rev643(rec)!==(data.passage47.revision||0)||rec.receiverUid!==currentUser?.uid||!sameDelivery17(rec.version,last)||rec.closingId!==last.id)throw Error("Recebimento não confirmado para este usuário.");
+ const pair=reviewReceipt21.pair;
+ if(pair){
+  if(pass[0]?.missing!==root+"/handoffs/"+last.id||rec||ckReceived||reviewReceipt21.review.receipt||!qFree19()||
+     pair.receiverUid!==who||pair.closingId!==last.id||pair.version!==ckKey(last)||pair.base!==baseForNextClosing()||pair.queueKey19!==data.queueKey19||
+     data.passage47?.mode!=="received")throw Error("A passagem mudou. Volte e confira o histórico antes de confirmar.");
+ }else if(!rec||receiptKey21(rec)!==reviewReceipt21.review.receipt||receiptKey21(rec)!==receiptKey21(ckReceived)||data.passage47?.mode!=="received"||rev643(rec)!==(data.passage47.revision||0)||rec.receiverUid!==currentUser?.uid||!sameDelivery17(rec.version,last)||rec.closingId!==last.id)throw Error("Recebimento não confirmado para este usuário.");
  }
  if(stamp!==ckStamp())throw Error("Turno alterado. Revise novamente.");
  const write={update:{name:root+'/'+group+'/'+id,fields:ckEncode({...data,appVersion:release649,...(group==="handoffs"||data.type==="closing"?{clientBuild:build601}:{})}).mapValue.fields},currentDocument:{exists:false},updateTransforms:[{fieldPath:dateField,setToServerValue:'REQUEST_TIME'}]};
@@ -14449,6 +14502,11 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch,reviewReceipt21
  }
  write.update.fields.ckAttempt47={stringValue:nonce};
  const writes=data.book62?[write,...companion63(root,id,data)]:[write];
+ if(group==="history"&&data.type==="closing"&&reviewReceipt21?.pair){
+  const pair=reviewReceipt21.pair;
+  writes.push(qNew19("handoffs/"+last.id,{...pair,ckAttempt47:nonce},["receivedAt"]));
+  if(data.queueKey19)writes.push(...await qFinancial19("handoffs",last.id,pair,post,transaction,data.queueKey19))
+ }
  if(data.queueKey19)writes.push(...await qFinancial19(group,id,data,post,transaction,data.queueKey19));
  if(quick5&&data.bill54){delete write.update.fields.bill54;write.update.fields.linked54={booleanValue:true};
  const billName=root+"/finance54/"+data.bill54;
@@ -14491,6 +14549,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch,reviewReceipt21
   writes.push(...checks633.values());
  }
  try{
+ if(group==="history"&&data.type==="closing")verifyReview21(reviewReceipt21.review);
  const ack515=await post("commit",{transaction,writes});
  if(group==="history"&&data.type==="closing"&&!ack515?.writeResults?.[0]?.updateTime)throw Error("Resposta incompleta do fechamento.");
  }
@@ -14717,6 +14776,7 @@ ${!turnoAnterior?'Sem base anterior':diagnostico.totalImpacto<0?'Falta de caixa'
 <b>${ckARS(diagnostico.totalImpacto)}</b></div>
 <div class="row">Base ajustada<strong>${turnoAnterior?formatMoney(diagnostico.baseAnterior):'—'}</strong></div>
 <div class="row">Saldo de conferência<strong>${formatMoney(turnoAtual.saldoLiquido)}</strong></div>
+${turnoAtual.saidasTotal?'<div class="row">Retiradas incluídas<strong>'+formatMoney(turnoAtual.saidasTotal)+'</strong></div><div class="row">Próxima abertura<strong>'+formatMoney(calcularBaseOperacional(turnoAtual))+'</strong></div>':""}
 ${ckKeys.map((k,i)=>'<div class="row">'+ckNames[i]+'<strong>'+([1,2].includes(i)?turnoAtual[k].toLocaleString("pt-BR",{minimumFractionDigits:2})+" fichas":formatMoney(turnoAtual[k]))+'</strong></div>').join("")}
 ${turnoAnterior&&Math.abs(diagnostico.totalImpacto)>Math.abs(diagnostico.baseAnterior)*.25?'<p role="alert" style="color:#992900">Variação superior a 25% da base. Confira as casas decimais e as fichas.</p>':""}
 <div class="label">Variações em ARS</div>
@@ -14800,13 +14860,13 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
         const id="CK-"+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
         let proofText;try{proofText=message6513(turno,diff,id)}catch(e){console.warn(e)}
         if(before601!==epoch48||revoked48||stamp!==ckStamp())throw Error("Sessão ou base alterada.");if(!proofText)throw Error("Não foi possível montar o comprovante. Revise os dados.");
-        await receiveOnConfirm21(review21,turno);
+        const together25=prepareReceipt25(review21,turno);
         if(before601!==epoch48||revoked48||stamp!==ckStamp())throw Error("Sessão ou base alterada. Revise o histórico.");
-        const stop47=gate47();if(stop47)throw Error(stop47);
+        const stop47=gate47(!!together25);if(stop47)throw Error(stop47);
         if(ckReceived?.receivedAt)turno.opened16=dateLabel(ckReceived.receivedAt);
         void addAudit("closing_attempt","Tentativa de fechamento "+id);
         const confirmed515=await ckWrite("history",id,{
-          ...(ckReceived?.queueKey19?{queueKey19:ckReceived.queueKey19}:{}),
+          ...((together25||ckReceived)?.queueKey19?{queueKey19:(together25||ckReceived).queueKey19}:{}),
           previousClosingId:prev?.id||null,ckReason:reason,
           ...(prev?{passage47:{id:prev.id,uid:currentUser.uid,mode:"received",reason:"",revision:rev643(ckReceived),shared:!!ckReceived?.move643?.shared}}:{}),openingBase:baseForNextClosing(),
           type:"closing",
@@ -14830,7 +14890,8 @@ ${diagnostico.totalImpacto?'<label id="ckReasonLabel">Justificativa obrigatória
           diff,
           createdBy:currentUser?.uid||null,
           createdByEmail:currentUser?.email||null
-        },stamp,"submittedAt",review21.receipt);
+        },stamp,"submittedAt",{review:review21,pair:together25});
+        if(beforeSession16===epoch48&&together25)void addAudit("handoff",prev.id+" · aceite automático junto com o fechamento "+id);
         if(beforeSession16!==epoch48)return;backup16("confirmed");void addAudit("save_closing",`Fechamento ${id} salvo por ${turno.operadorName}`);
         try{clearClosingForm();bkCaptureClosingBaseline();showScreen("Home")}catch(uiError){console.warn(uiError)}
         try{proof6513(proofText)}catch{prompt("Fechamento salvo. Copie os dados abaixo.",proofText)}
@@ -14866,34 +14927,17 @@ function verifyReview21(r){
  const stop=gate47(true);
  if(stop)throw Error(stop)
 }
-async function receiveOnConfirm21(r,turno){
+// 60525. A entrega livre, a baixa da fila e o fechamento têm um só commit.
+// Aceites existentes continuam reservados ao titular original.
+function prepareReceipt25(r,turno){
  verifyReview21(r);
- if(ckReceived)return;
+ if(ckReceived)return null;
  const last=ckLast(),t=last.turno||{},key=qFirst19();
- if(!qFree19()||ckBusy||busy48||changing601||ckSource!==last.id||key&&(!qMine19(key)||r.binding!==key))throw Error("A entrega não está livre. Volte e confira o histórico.");
- if(key){
-  const [line,entry]=await qRead19(["queue19/line","closingQueue19/"+key]);
-  if(!entry||entry.state!=="waiting"||entry.uid!==r.uid||line?.ids[0]!==key)throw Error("O envio mudou. Confira o histórico antes de continuar.");
-  qValidate19(entry);verifyReview21(r);
- }
+ if(!qFree19()||ckBusy||busy48||changing601||ckSource!==last.id||key&&(!qMine19(key)||r.binding!==key))throw Error("A entrega mudou. Confira o histórico.");
  if(Object.keys(paymentRows62(turno.outflows)).length)checkCfg62();
- const data={...(key?{queueKey19:key}:{}),closingId:last.id,deliveredBy:last.createdBy||t.operadorUid||"",operator:last.operadorName||t.operadorName||"",
-  receiver:profileName(),receiverUid:r.uid,base:baseForNextClosing(),version:ckKey(last),issue:"",status:"accepted",amounts:ckKeys.map(k=>moneyToNumber(t[k])),atConfirmation21:true};
- ckBusy=true;
- try{
-  const nonce=await ckWrite("handoffs",last.id,data,r.stamp,"receivedAt");
-  if(!qActive19(r.uid,r.epoch)||r.stamp!==ckStamp())throw Error("A entrega mudou. Confira o histórico.");
-  // Se o listener estiver atrasado, usar a leitura confirmada do próprio aceite, sem polling.
-  if(!ckReceived){
-   const [saved]=await qRead19(["handoffs/"+last.id]);
-   if(!qActive19(r.uid,r.epoch)||r.stamp!==ckStamp()||!saved||saved.ckAttempt47!==nonce||saved.receiverUid!==r.uid)throw Error("Confira o recebimento antes de continuar.");
-   if(!ckReceived)ckReceived=effective643(saved)
-  }
-  if(!qOwner19()||ckReceived.ckAttempt47!==nonce||(ckReceived.queueKey19||"")!==(key||""))throw Error("Outra confirmação foi registrada. Confira a passagem.");
-  r.receipt=receiptKey21(ckReceived);
-  verifyReview21(r);
-  void addAudit("handoff",last.id+" · aceite automático na confirmação")
- }finally{if(epoch48===r.epoch){ckBusy=false;ckDeskRender()}}
+ return {...(key?{queueKey19:key}:{}),closingId:last.id,deliveredBy:last.createdBy||t.operadorUid||"",operator:last.operadorName||t.operadorName||"",
+  receiver:profileName(),receiverUid:r.uid,base:baseForNextClosing(),version:ckKey(last),issue:"",status:"accepted",
+  amounts:ckKeys.map(k=>moneyToNumber(t[k])),atConfirmation21:true,atomic25:true,appVersion:release649,clientBuild:build601}
 }
 
     async function saveClosing(){
@@ -14924,13 +14968,17 @@ async function receiveOnConfirm21(r,turno){
         turno.closingDate=closingISO17(turno.closingDate);
         const validationError = validateTurnBeforeSave(turno);
         if(validationError) return alert(validationError);
+        if(qOwner19()&&!ckReceived.queueKey19&&qFirst19()&&!manual16&&!confirm("Já existe um envio depois do seu turno. A entrega ocorreu agora? Se foi antes, cancele e informe a data e a hora reais do fechamento."))return;
+        const prior25=ckLast()?.turno?.closingDate;
+        if(qBound19&&manual16&&prior25&&Math.floor(Date.parse(turno.closingDate)/60000)<Math.floor(ckTime(prior25)/60000))
+         return alert("A hora informada é anterior ao turno que acabou de fechar. Confira as duas entregas e ajuste a hora real antes de confirmar.");
 
         turno.supervisorUid = currentProfile?.supervisorUid || (isSupervisor()?currentUser?.uid:null) || null;
         turno.supervisorEmail = currentProfile?.supervisorEmail || (isSupervisor()?currentUser?.email:null) || null;
         turno.supervisorName = currentProfile?.supervisorName || (isSupervisor()?profileName():null) || null;
 
         const turnoAnterior = bkSortHistoryDesc([...calculationHistory()]).find(x=>!isAdjustmentItem(x));
-        if(qBound19){
+        {
          const warning=qWarning24(snapshot16());
          if(warning&&!confirm(warning+"\nConfirma que esta retirada é nova? Cancele para revisar."))return
         }
