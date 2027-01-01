@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60520"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60521"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8388,7 +8388,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60521</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -11345,6 +11345,48 @@ function closeOpenDiffAlert(){
          diff = displayCashDiff(item)
          inicial = final - diff
     ========================================================= */
+    // Resumo diário do painel. Só lê o histórico financeiro já sincronizado.
+    function closingDays20(history, now = new Date()){
+      // O dia do caixa segue o fuso do sistema, mesmo com outro fuso no celular.
+      const today = new Date(dateKeySP(now) + "T12:00:00Z");
+      const days = Array.from({length:7}, (_,i)=>{
+        const date = new Date(today);
+        date.setUTCDate(date.getUTCDate() + i - 6);
+        return {date, key:dateKeySP(date), item:null, initial:null, diff:null, final:null, count:0};
+      });
+      const byKey = new Map(days.map(d=>[d.key,d]));
+      const seen = new Set();
+      const closings = [];
+      for(const item of history){
+        if(!item || isAdjustmentItem(item) || (item.id && seen.has(item.id))) continue;
+        const t = item.turno || {};
+        const date = (t.manualTime16 && bkDateFromAny(t.closingDate)) || historyItemDate(item);
+        if(!Number.isFinite(+date)) continue;
+        const day = byKey.get(dateKeySP(date));
+        if(!day) continue;
+        if(item.id) seen.add(item.id);
+        closings.push({item,day,time:+date});
+      }
+      // Mesma precedência do histórico para dois registros no mesmo minuto.
+      closings.sort((a,b)=>Math.floor(a.time/60000)-Math.floor(b.time/60000) || compare656(a.item,b.item));
+      const cents = n=>Math.round(moneyToNumber(n)*100);
+      for(const {item,day} of closings){
+        const end = cents(item.turno?.saldoLiquido ?? item.currentSaldoTotal);
+        const saved = item.diff ?? item.turno?.diff;
+        const delta = saved != null && String(saved).trim() !== ""
+          ? cents(saved)
+          : item.openingBase != null ? end - cents(item.openingBase) : cents(displayCashDiff(item));
+        // Cada turno já considera a base ajustada. Não somar saldos nem reaplicar saídas.
+        if(!day.count) day.initial = (end-delta)/100;
+        day.count++;
+        day.diffCents = (day.diffCents || 0) + delta;
+        day.diff = day.diffCents/100;
+        day.final = end/100;
+        day.item = item;
+      }
+      return days;
+    }
+
     function renderHomeWeeklyVariation7d(){
       const host = $("homeDailyTrend");
       const grid = $("homeTrendDataGrid");
@@ -11354,67 +11396,7 @@ function closeOpenDiffAlert(){
 
       if(!host || !grid || !line || !area || !dots) return;
 
-      const raw = calculationHistory()
-        .filter(item => !isAdjustmentItem(item));
-
-      const latestByDay = new Map();
-
-      raw.forEach(item => {
-        const d = historyItemDate(item);
-        if(!d || isNaN(d)) return;
-
-        const key = dateKeySP(d);
-        const current = latestByDay.get(key);
-
-        if(!current || d.getTime() > current.date.getTime()){
-          latestByDay.set(key, { item, date:d });
-        }
-      });
-
-      const today = nowSP();
-      today.setHours(0,0,0,0);
-
-      const days = [];
-
-      for(let offset=6; offset>=0; offset--){
-        const date = new Date(today);
-        date.setDate(date.getDate() - offset);
-
-        const key = dateKeySP(date);
-        const rec = latestByDay.get(key);
-
-        if(!rec){
-          days.push({
-            date,
-            key,
-            item:null,
-            initial:null,
-            diff:null,
-            final:null
-          });
-          continue;
-        }
-
-        const item = rec.item;
-
-        const finalValue = moneyToNumber(
-          item?.turno?.saldoLiquido ??
-          item?.currentSaldoTotal ??
-          0
-        );
-
-        const diffValue = moneyToNumber(displayCashDiff(item));
-        const initialValue = finalValue - diffValue;
-
-        days.push({
-          date,
-          key,
-          item,
-          initial:initialValue,
-          diff:diffValue,
-          final:finalValue
-        });
-      }
+      const days = closingDays20(calculationHistory());
 
       const realDays = days.filter(d =>
         d.item &&
@@ -11467,7 +11449,7 @@ function closeOpenDiffAlert(){
       if(caption){
         caption.innerHTML = `
           <span class="bk9c-legend-line"><i></i>Caixa inicial</span>
-          <span class="bk9c-legend-diff"><i></i>Diferença</span>
+          <span class="bk9c-legend-diff"><i></i>Diferença do dia</span>
         `;
       }
 
@@ -11505,7 +11487,11 @@ function closeOpenDiffAlert(){
         const select=d=>{
           if(!d){week.querySelector('article').textContent='Nenhum fechamento neste período.';return}
           week.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(days[b.dataset.i]===d)));
-          week.querySelector('article').innerHTML=fmtDay(d.date)+' · ARS<div>Caixa inicial<b>'+formatMoney(d.initial)+'</b></div><div>Diferença<b class="'+(d.diff<0?'down':d.diff>0?'up':'')+'">'+fmtSigned(d.diff)+'</b></div><div>Caixa final<b>'+formatMoney(d.final)+'</b></div>';
+          const turns = d.count===1 ? '1 turno' : d.count+' turnos';
+          week.querySelector('article').innerHTML=fmtDay(d.date)+' · ARS'+
+            '<div>Caixa inicial<b>'+formatMoney(d.initial)+'</b></div>'+
+            '<div>Diferença do dia · '+turns+'<b class="'+(d.diff<0?'down':d.diff>0?'up':'')+'">'+fmtSigned(d.diff)+'</b></div>'+
+            '<div>Caixa final<b>'+formatMoney(d.final)+'</b></div>';
         };
         week.querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=days[b.dataset.i];week.dataset.day=d.key;select(d)});
         select(selected);
@@ -11650,6 +11636,7 @@ function closeOpenDiffAlert(){
         if(!day.item) return "";
 
         const x = left + step * index;
+        if(day.diff===0) return `<circle class="bk9c-diff-dot neutral" cx="${x}" cy="${diffZeroY}" r="3.2" fill="#758aa6"/>`;
         const height = Math.max(
           2,
           (Math.abs(day.diff) / maxAbsDiff) * diffAmplitude
