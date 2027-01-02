@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60533"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60534"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -7909,7 +7909,7 @@ document.addEventListener("focusout", ev=>{
 }
 }
 }
-</style><style id="mobile-60533">@layer ck33 {
+</style><style id="mobile-60534">@layer ck33 {
 .more33,.total33,#actions33:not([open]){display:none!important}
 @media(min-width:761px){#screenAdmin>#admin16{margin-top:0!important}}
 @media (max-width:760px) {
@@ -8950,7 +8950,7 @@ body.role-admin #screenAdmin.active.raReady33:not(.hidden){display:flex!importan
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60533</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60534</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -11653,26 +11653,60 @@ function ck46Goal(view,done,remaining){
       return lines.join("\n");
     }
 
-    // Os dois botões do Histórico usam a mesma data e diferença exibidas no comprovante.
+    // A lista é reconstruída ao abrir, filtrar e sincronizar. O prazo pertence
+    // ao fechamento na sessão atual, independentemente do botão exibido.
+    const historyCopies34=new Map();
+    function paintHistoryCopy34(btn,id){
+      const copied=performance.now()<(historyCopies34.get(id)?.until??0);
+      const card=btn.classList.contains("copy515");
+      if(copied)btn.dataset.copied32="true";
+      else delete btn.dataset.copied32;
+      btn.textContent=copied?"Copiado · cole no WhatsApp":card?"Copiar fechamento":"Copiar dados";
+      if(card)btn.setAttribute("aria-label",copied?"Copiado":"Copiar fechamento");
+    }
+    function bindHistoryCopy34(btn,id){
+      btn.dataset.copyId34=id;
+      btn.setAttribute("aria-live","polite");
+      if(historyCopies34.has(id))paintHistoryCopy34(btn,id);
+    }
+    function refreshHistoryCopy34(id){
+      for(const btn of document.querySelectorAll("button[data-copy-id34]")){
+        if(btn.dataset.copyId34===id)paintHistoryCopy34(btn,id);
+      }
+    }
+    function clearHistoryCopy34(id){
+      const state=historyCopies34.get(id);
+      if(!state)return;
+      clearTimeout(state.timer);
+      historyCopies34.delete(id);
+      refreshHistoryCopy34(id);
+    }
+    function confirmHistoryCopy34(id){
+      clearTimeout(historyCopies34.get(id)?.timer);
+      const state={until:performance.now()+2200};
+      state.timer=setTimeout(()=>{
+        if(historyCopies34.get(id)===state)clearHistoryCopy34(id);
+      },2200);
+      historyCopies34.set(id,state);
+      refreshHistoryCopy34(id);
+    }
     async function copyHistoryClosing31(btn,item){
       if(!item||!currentUser||revoked48||!canAccessHistoryItem(item)||isAdjustmentItem(item))return;
+      const session=epoch48,id=item.id;
       const text=buildHomeSaldoCopyText(item,displayCashDiff(item),"history");
+      const active=()=>session===epoch48&&currentUser&&!revoked48&&canAccessHistoryItem(item);
       try{
         await navigator.clipboard.writeText(text);
-        if(!btn.isConnected)return;
-        btn.dataset.copied32="true";
-        btn.textContent="Copiado · cole no WhatsApp";
-        const onCard=btn.classList.contains("copy515");
-        if(onCard)btn.setAttribute("aria-label","Copiado");
-        clearTimeout(btn.restoreCopy32);
-        btn.restoreCopy32=setTimeout(()=>{
-          delete btn.dataset.copied32;
-          btn.textContent=onCard?"Copiar fechamento":"Copiar dados";
-          if(onCard)btn.setAttribute("aria-label","Copiar fechamento")
-        },2200);
       }catch{
-        if(currentUser&&!revoked48&&btn.isConnected&&canAccessHistoryItem(item))proof6513(text,true);
+        if(!active())return;
+        clearHistoryCopy34(id);
+        const visible=btn.isConnected||(isScreenActive("History")&&Array.from(
+          document.querySelectorAll("#historyList .copy515")
+        ).some(el=>el.dataset.copyId34===id));
+        if(visible)proof6513(text,true);
+        return;
       }
+      if(active())confirmHistoryCopy34(id);
     }
 
     async function copyHomeSaldoData(btn,item){
@@ -12814,6 +12848,7 @@ function renderHistory(){historyTools17();
           if(e.key===" "||e.key==="Enter"){e.preventDefault();opener.click()}
         };
         const copy=row.querySelector(".copy515");
+        if(copy)bindHistoryCopy34(copy,row.dataset.receipt);
         if(copy)copy.onclick=async e=>{
           e.stopPropagation();
           const item=historyCache.find(x=>x.id===row.dataset.receipt);
@@ -14134,6 +14169,7 @@ function phase48(label,group){
 }
 function ckReset(){$("actions33")?.close?.();$("historySheet32")?.close?.();copyRevision26=null;resetArchive18();qReset19();document.getElementById("proof6513")?.remove();authReady6511=false;integrityFault659=false;manual659=0;fault659=false;$("status659").hidden=true;displayAudit651(false);++refresh649;$("panel649").replaceChildren();closeOpenDiffAlert();clearTimeout(window.__bkInitialCashAlertTimer);window.__bkOpenDiffAlertShownKey=null;++historyGeneration632;++passGeneration632;passView632=null;ckBusy=false;reset62();dirtyOther601=false;reason601="";$("msg601")?.remove();preview58=false;delete $("ckDesk").dataset.position;delete $("ckDesk").dataset.notes;bank54.end();clear5(); $("ledger5").close();$("body5").replaceChildren();
  epoch48++;watch48?.();watch48=null;result48="";busy48=false;
+ for(const id of historyCopies34.keys())clearHistoryCopy34(id);
  $("ckState47").textContent=revoked48||"Aguardando sincronização";
  historyUnsubscribe?.();systemUnsubscribe?.();historyUnsubscribe=systemUnsubscribe=null;
  liveReca26=null;resetHeroBalance26();
@@ -17441,6 +17477,7 @@ function openHistoryReceipt(id){
       }
 
       ckReceipt("receipt",item);
+      bindHistoryCopy34(copy,item.id);
       $("receiptModal").classList.add("active");
     }
 
