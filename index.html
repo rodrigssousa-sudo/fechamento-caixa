@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60528"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60529"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8399,7 +8399,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60528</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60529</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -13209,6 +13209,15 @@ function asTurn28(c,d){
  const diff=Number(ckCent(t.saldoLiquido)-ckCent(c.base))/100;
  return {t,diff}
 }
+// A posição na consulta do servidor é por envio. A base é calculada pela ordem de caixa.
+// Inclua também ajustes lançados fora da ordem do último fechamento.
+function historyLimit29(source){
+ const view=bkSortHistoryDesc(historyCache), required=new Set();
+ for(const r of view){required.add(r.id);if(r.id===source)break}
+ let last=-1;
+ historyCache.forEach((r,i)=>{if(required.has(r.id))last=i});
+ return Math.max(4,last+2)
+}
 async function commit28(c,checked,reason){
  guard28(c);
  if(busy48||savingClosing||ckBusy||reason.length<8||reason.length>400)throw Error("Confira a justificativa e aguarde o fim de outra operação.");
@@ -13216,8 +13225,8 @@ async function commit28(c,checked,reason){
  const {t,diff}=asTurn28(c,checked.d);
  if(JSON.stringify([t,diff])!==checked.signature)throw Error("Os dados mudaram. Confira novamente.");
  const text=message6513(t,diff,id);
- const n=Math.max(4,historyCache.findIndex(r=>r.id===source)+2);
- let tx,attempted=false,success=false;
+ const n=historyLimit29(source);
+ let tx,attempted=false,success=false,step="Histórico";
  busy48=true;
  try{
   const result=await qRequest19("runQuery",{newTransaction:{readWrite:{}},structuredQuery:{from:[{collectionId:"history"}],orderBy:[{field:{fieldPath:"submittedAt"},direction:"DESCENDING"}],limit:n}});
@@ -13226,6 +13235,7 @@ async function commit28(c,checked,reason){
   const docs=result.filter(r=>r.document).map(({document:r})=>({...ckDecode({mapValue:{fields:r.fields}}),id:r.name.split("/").pop()}));
   const ordered=bkSortHistoryDesc(docs),idx=ordered.findIndex(r=>!isAdjustmentItem(r)),prev=ordered[idx];
   if(idx<0||docs[0]?.id!==historyCache[0]?.id||prev.id!==source||ckKey(prev)!==ckKey(ckLast())||ckBase(ordered,-1,idx,true)!==c.base||stamp!==ckStamp())throw Error("A base do caixa mudou. Faça uma nova conferência.");
+  step="Conferência da entrega";
   const state=await read28(c,tx);
   if(state.signature!==c.signature)throw Error("A fila ou os valores mudaram. Feche e abra novamente a conferência.");
   const {line,h,head}=state,{uid,name,by,role,key}=c;
@@ -13246,21 +13256,23 @@ async function commit28(c,checked,reason){
   }
   if(key)writes.push(...qChange19(line,head,key,"done","",id,c).writes);
   guard28(c);
-  attempted=true;
+  step="Gravação";attempted=true;
   const receipt=await qRequest19("commit",{transaction:tx,writes});
   if(!receipt?.commitTime||receipt?.writeResults?.length!==writes.length)throw Error("Verifique a confirmação no histórico.");
   success=true;
  }catch(e){
-  if(!attempted)throw e;
-  if(e.status19===403)throw Error("Acesso negado. Confira o perfil e a permissão de fechamento assistido.");
+  const code=step+(e?.status19?" · HTTP "+e.status19:"")+" · "+build601;
+  if(!attempted)throw Error(code+" · "+(e?.name==="AbortError"?"A conferência demorou demais.":e.message)+" Nenhum fechamento foi enviado.");
+  if(e.status19===403)throw Error(code+" · Acesso negado. Confira o perfil e a permissão de fechamento assistido.");
   if(qActive19(c.by,c.epoch)&&manager28()){
    const [stored]=await qRead19(["history/"+id]).catch(()=>[null]);
    success=!!stored?.submittedAt&&stored.ckAttempt47===nonce&&stored.createdBy===c.uid&&stored.approval28?.by===c.by&&stored.diff===diff&&stored.previousClosingId===source&&stored.currentSaldoTotal===t.saldoLiquido;
    if(stored&&!success)throw Error("Outro fechamento já foi confirmado para esta entrega. Confira o histórico. Não repita.")
   }
-  if(!success)throw Error("Confirmação indisponível. Consulte o histórico antes de tentar novamente.")
+  if(!success&&e.status19===409)throw Error(code+" · A gravação não foi concluída. Confira o histórico e reabra a pendência para verificar a base.");
+  if(!success)throw Error(code+" · Confirmação indisponível. Consulte o histórico antes de tentar novamente.")
  }finally{
-  if(tx&&!attempted)void qRequest19("rollback",{transaction:tx}).catch(()=>{});
+  if(tx&&!success&&qActive19(c.by,c.epoch))void qRequest19("rollback",{transaction:tx}).catch(()=>{});
   if(c.epoch===epoch48)busy48=false
  }
  if(success&&qActive19(c.by,c.epoch)&&manager28()){
@@ -13310,23 +13322,59 @@ async function review28(c,parent){
  .check{display:flex;gap:10px;align-items:center;padding:8px 0}.check input{width:22px;min-width:22px;height:22px;min-height:22px;accent-color:#185bcd}
  pre{font:inherit;font-size:14px;white-space:pre-wrap;margin:10px 0;user-select:text}
  #totals28{background:#edf5ff;padding:6px 12px;margin:12px 0;border-radius:6px}
+ #audit29{margin:10px 0;padding:9px 0;border-block:1px solid #d5e3ef}#audit29 label{margin:2px 0}
+ #suggest29{font-size:14px;line-height:1.35;background:#f1f6ff;text-align:left;padding:10px 12px;margin:10px 0 3px}
+ #suggest29[aria-pressed=true]{color:#075841;background:#edfaf6;border-color:#52a58d}
+ #reason28{vertical-align:top}#count29{display:block;margin:2px 0 3px}#count29.valid{color:#086549}
+ [aria-invalid=true]{outline:2px solid #bb421f;outline-offset:1px}#count29.error,.check:has([aria-invalid=true]) span{color:#9b3112}
+ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #1260c3;outline-offset:2px}
+ #step29{font-size:14px;color:#8a411d;display:block;margin:4px 0 8px}#step29:empty{display:none}
  .danger{color:#a22039}.positive{color:#06745a}.fine{font-weight:400}summary{padding:10px 0;cursor:pointer;color:#154d95}
  @media(max-width:370px){.grid{grid-template-columns:1fr}}
  </style><header><div><small>Fechamento assistido</small><h2 id="who28"></h2></div><button type="button" id="back28" aria-label="Voltar">×</button></header>
  <main><div id="edit28"><p id="hint28"></p><div id="choice28"></div><div id="values28"></div>
  <button type="button" class="blue" id="compute28">Conferir turno e calcular diferença</button></div>
- <div id="summary28" hidden><small id="version28"></small><div id="totals28"></div><div id="duplicate28" class="warning" hidden></div>
+ <div id="summary28" hidden><small id="version28"></small><div id="totals28"></div><div id="deleted29" class="warning" hidden></div><div id="duplicate28" class="warning" hidden></div>
  <details open><summary>Composição do fechamento</summary><pre id="details28"></pre></details>
- <label>Justificativa para a auditoria<textarea rows="2" id="reason28" maxlength="400" placeholder="Explique por que está finalizando este turno"></textarea></label>
+ <section id="audit29">
+ <label for="reason28"><b>Justificativa obrigatória</b></label>
+ <small id="reasonHelp29">Toque no motivo abaixo ou escreva de 8 a 400 caracteres.</small>
+ <button type="button" id="suggest29" aria-pressed="false"></button>
+ <textarea rows="2" id="reason28" maxlength="400" minlength="8" required aria-describedby="reasonHelp29 count29" placeholder="Ou descreva o motivo da regularização"></textarea>
+ <small id="count29" role="status"></small></section>
  <label class="check"><input id="accept28" type="checkbox"><span id="consent28"></span></label>
- <button class="blue" id="finish28" type="button">Aceitar e finalizar fechamento</button><button id="editAgain28" type="button">Voltar e conferir</button></div>
+ <span id="step29" role="status"></span><button class="blue" id="finish28" type="button">Aceitar e finalizar fechamento</button><button id="editAgain28" type="button">Voltar e conferir</button></div>
  <div id="warn28" role="alert"></div></main>`;
  const el=id=>ui.getElementById(id),warn=el("warn28"),edit=el("edit28"),summary=el("summary28"),options=el("choice28"),form=el("values28");
  const clear=()=>{warn.textContent=""};
- const error=e=>{warn.textContent=e.message||"Confira os dados e a conexão.";warn.scrollIntoView({block:"nearest"})};
+ const error=e=>{warn.textContent=e.message||"Confira os dados e a conexão.";warn.scrollIntoView({block:"center"})};
  const text=(node,tag,str,cls="")=>{const x=document.createElement(tag);x.textContent=str;x.className=cls;node.append(x);return x};
  const button=(node,id,title,fn)=>{const b=text(node,"button",title);b.type="button";if(id)b.id=id;b.onclick=fn;return b};
  let read,version,checked,locked=false;
+ const field29=el("reason28"),accept29=el("accept28"),suggest29=el("suggest29"),counter29=el("count29"),step29=el("step29");
+ const length29=()=>Array.from(field29.value.trim()).length;
+ function feedback29(){
+  const n=length29(),valid=n>=8&&n<=400;
+  const applied=field29.value.trim()===suggest29.dataset.value;
+  suggest29.setAttribute("aria-pressed",String(applied));
+  suggest29.textContent=(applied?"✓ ":"")+suggest29.dataset.value;
+  if(valid)field29.removeAttribute("aria-invalid");
+  if(accept29.checked)accept29.removeAttribute("aria-invalid");
+  counter29.className=valid?"valid":field29.hasAttribute("aria-invalid")?"error":"";
+  counter29.textContent=valid?"Justificativa preenchida · "+n+"/400":n?"Faltam "+(8-n)+" caracteres para o mínimo.":"Mínimo de 8 caracteres.";
+  step29.textContent=!valid?"Escolha ou escreva o motivo para finalizar.":!accept29.checked?"Marque a confirmação após conferir os valores.":"";
+ }
+ field29.oninput=accept29.onchange=()=>{clear();feedback29()};
+ suggest29.onclick=()=>{
+  if(locked)return;
+  const v=suggest29.dataset.value;
+  if(field29.value.trim()&&field29.value.trim()!==v&&!confirm("Substituir a justificativa que você escreveu pelo motivo selecionado?"))return;
+  field29.value=v;clear();feedback29()
+ };
+ function flag29(e,info){
+  e.setAttribute("aria-invalid","true");feedback29();warn.textContent=info;
+  e.focus({preventScroll:true});e.scrollIntoView({block:"center",behavior:"instant"})
+ }
  el("who28").textContent="Turno de "+c.name;
  el("consent28").textContent="Conferi o horário, os valores e a diferença de "+c.name+". A confirmação ficará registrada em meu nome na auditoria.";
  const pick=(id,title,fn)=>{
@@ -13344,7 +13392,7 @@ async function review28(c,parent){
   if(latest)choose("latest28","Rascunho mais recente",latest);
   const original=choose("original28",latest?"Envio anterior":"Envio do operador",first);
   if(!latest)original.click();
-  else text(options,"small","Escolha acima qual versão conferir. O envio anterior não será somado à correção.")
+  else text(options,"small","Escolha uma única versão. Para usar a correção, selecione Rascunho mais recente. O envio anterior não será somado.")
  }else{
   const sent=ckTime(head?.at);
   if(sent>0)c.limit=sent;
@@ -13404,7 +13452,15 @@ async function review28(c,parent){
    const notice=el("duplicate28"),dup=qWarning24(draft);
    notice.textContent=dup+" Confirme apenas se for outra retirada.";notice.hidden=!dup;
    el("details28").textContent=qText19({name:c.name},{...draft,net19:Number(ckCent(t.saldoLiquido))}).split("\n").slice(8).join("\n");
-   el("accept28").checked=false;edit.hidden=true;summary.hidden=false;box.scrollTop=0
+   const excluded=!!(el("recover28")?.getAttribute("aria-pressed")==="true"&&version.startsWith("Conferir cópia excluída"));
+   const guidance=el("deleted29");
+   guidance.hidden=!excluded;
+   guidance.textContent=excluded?"Esta cópia foi excluída do histórico. Só confirme se a hora, os saldos e a diferença de "+bkFormatSignedMoney(diff)+" estiverem corretos. Se precisar corrigir, toque em Voltar e conferir.":"";
+   const suggested=excluded?"Regularização de fechamento excluído":c.key?(el("latest28")?.getAttribute("aria-pressed")==="true"?"Regularização pelo rascunho mais recente":"Regularização de envio pendente na fila"):"Regularização do turno em aberto";
+   if(suggest29.dataset.value&&suggest29.dataset.value!==suggested&&field29.value===suggest29.dataset.value)field29.value="";
+   suggest29.dataset.value=suggested;
+   accept29.checked=false;accept29.removeAttribute("aria-invalid");field29.removeAttribute("aria-invalid");feedback29();
+   edit.hidden=true;summary.hidden=false;box.scrollTop=0
   }catch(e){error(e)}
  };
  el("editAgain28").onclick=()=>{clear();summary.hidden=true;edit.hidden=false;checked=null;box.scrollTop=0};
@@ -13413,16 +13469,17 @@ async function review28(c,parent){
   clear();
   try{
    const reason=el("reason28").value.trim();
-   if(reason.length<8||reason.length>400)throw Error("Explique o motivo com pelo menos 8 caracteres.");
-   if(!el("accept28").checked)throw Error("Confirme a conferência do horário, dos saldos e da diferença.");
+   if(length29()<8||length29()>400)return flag29(field29,"Escolha o motivo ou escreva de 8 a 400 caracteres. Nenhum valor foi enviado.");
+   if(!accept29.checked)return flag29(accept29,"Confira os valores e marque a confirmação antes de finalizar.");
    locked=true;ui.querySelectorAll("button,textarea,input").forEach(b=>b.disabled=true);
+   step29.textContent="Confirmando o turno de "+c.name+" no servidor. Aguarde o comprovante CK.";
    el("finish28").textContent="Confirmando…";
    await commit28(c,checked,reason);
    box.remove()
-  }catch(e){error(e)}
+  }catch(e){step29.textContent="";error(e)}
   finally{locked=false;ui.querySelectorAll("button,textarea,input").forEach(b=>b.disabled=false);el("finish28").textContent="Aceitar e finalizar fechamento"}
  };
- const exit=()=>{if(!locked){box.remove();parent.syncQueue23?.()}};
+ const exit=()=>{if(!locked){box.remove();parent.syncQueue23?.();parent.scrollTop=0}};
  el("back28").onclick=exit;box.oncancel=e=>{e.preventDefault();exit()};
  const observer=new MutationObserver(()=>{if(!box.isConnected||!parent.isConnected){box.remove();observer.disconnect()}});
  document.body.append(box);box.showModal();observer.observe(document.body,{childList:true})
@@ -13643,7 +13700,13 @@ function qPanel19(draft=null,toReview=false){
    const lead=document.createElement("div");
    lead.id="manager28";lead.className="note";lead.hidden=true;
    lead.innerHTML='<strong></strong><p style="margin:6px 0"></p><div class="actions"><button class="main" id="reviewOwner28" type="button">Conferir pendência</button></div>';
-   el("items").before(lead);
+   const own29=follow27&&ids.includes(follow27)?document.createElement("details"):null;
+   if(own29){
+    own29.id="ownWait29";own29.open=true;
+    const label=document.createElement("summary");label.textContent="Consultar meu envio guardado";label.hidden=true;
+    el("items").before(own29);own29.append(label,el("items"))
+   }
+   (own29||el("items")).before(lead);
    const current=()=>active()&&displayed23?.rev===qLine19.rev&&syncedQueue23()&&receiptKey21(ckReceived)===shownReceipt23&&ckStamp()===shownBase23;
    el("reviewOwner28").onclick=()=>run(async()=>{
     const request=current()&&pending28(head);
@@ -13653,12 +13716,25 @@ function qPanel19(draft=null,toReview=false){
    paints23.push(()=>{
     const step=current()&&pending28(head);
     lead.hidden=!step;
+    if(own29){
+     const label=own29.querySelector("summary");
+     if(step&&label.hidden){own29.open=false;label.hidden=false}
+     if(!step){own29.open=true;label.hidden=true}
+     el("title").textContent=step?"Turno pendente de "+step.name:"Conferir turno"
+    }
     if(step){
      const name=String(step.name);
      lead.querySelector("strong").textContent="Próximo a finalizar · "+name;
      lead.querySelector("p").textContent=step.key?"Confira o envio, a base e a diferença. O registro ficará no nome de quem trabalhou.":"O turno está aberto. Confira a entrega de "+name+" antes dos demais envios.";
      el("reviewOwner28").textContent="Conferir turno de "+name;
-     el("status23").textContent=(follow27?"Seu envio está guardado. ":"")+(ids.length===1?"1 envio na fila.":ids.length?ids.length+" envios na fila.":"")+" A confirmação exige conferência e justificativa."
+     const sequence=[name];
+     if(own29){
+      const pos=ids.indexOf(follow27);
+      if(!step.key&&pos>0&&head?.name&&head.uid!==step.uid)sequence.push(head.name);
+      if(pos>1)sequence.push(pos-1===1?"mais 1 envio":"mais "+(pos-1)+" envios");
+      sequence.push("seu turno")
+     }
+     el("status23").textContent=own29?"Ordem de fechamento · "+sequence.join(" → ")+". Seu envio está salvo.":"Confira o turno e justifique a confirmação. O comprovante CK aparece após a gravação.";
     }else if(!current()&&syncedQueue23()){
      el("changed").hidden=false
     }
@@ -14999,7 +15075,7 @@ async function write48(group,id,data,stamp,dateField,nonce,epoch,reviewReceipt21
  return await response.json()
  }finally{clearTimeout(timeout)}
  }
- const last=ckLast(),n=last?Math.max(4,historyCache.findIndex(x=>x.id===last.id)+2):HISTORY_DEFAULT_LOAD_LIMIT;
+ const last=ckLast(),n=last?historyLimit29(last.id):HISTORY_DEFAULT_LOAD_LIMIT;
  const quick655=group==="history"&&data.adjustment===true&&data.turno?.finance5&&!data.revision5&&!data.bill54&&(!!cfg62||!(data.turno.finance5.debt<0));
  const common633=quick655||group==="handoffs"||(group==="history"&&data.type==="closing"&&!data.book62&&!data.turno?.ppPaid61&&!Object.keys(paymentRows62(data.turno?.outflows)).length);
  const checks633=new Map();
