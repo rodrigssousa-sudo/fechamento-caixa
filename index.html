@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta name="ck-build" content="60530"><meta name="ck-release" content="6.5.19"><script>
+<head><meta name="ck-build" content="60531"><meta name="ck-release" content="6.5.19"><script>
 try{
  const link=new URL(location.href);
  if(["ckbuild","fresh","ckcheck"].some(k=>link.searchParams.has(k))){
@@ -8399,7 +8399,7 @@ document.addEventListener("focusout", ev=>{
       <div class="side-drawer-label">Sistema</div>
       <button class="side-menu-btn utility" id="sideEditProfileBtn" type="button"><strong>Editar perfil</strong><span>nome e foto</span></button>
       <button class="side-menu-btn utility" id="sideRefreshBtn" type="button"><strong>Recarregar página</strong><span>sincronizar dados</span></button>
-      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60530</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
+      <small style="display:block;text-align:center;color:#ccdefa;padding:9px">Central King Bank · v6.5.19 · 60531</small><button class="side-menu-btn danger" id="sideLogoutBtn" type="button"><strong>Sair</strong><span>encerrar sessão</span></button>
     </div>
 
     <div class="side-drawer-footer">Central King Bank • menu lateral premium<br>Todos os atalhos do app em uma área limpa.</div>
@@ -11054,7 +11054,9 @@ function ck46Goal(view,done,remaining){
       return compact ? `${qtdText} fichas` : `${qtdText} fichas (${formatMoney(qtd * 400)})`;
     }
 
-    function buildHomeSaldoCopyText(item,confirmedDiff,compact=false){
+    function buildHomeSaldoCopyText(item,confirmedDiff,format="home"){
+      const compact = format === "confirmed";
+      const chipsOnly = compact || format === "history";
       const t = item?.turno || {};
       const diff = confirmedDiff ?? (item ? displayCashDiff(item) : 0);
       const saldo = moneyToNumber(t.saldoLiquido ?? item?.currentSaldoTotal ?? 0);
@@ -11062,7 +11064,7 @@ function ck46Goal(view,done,remaining){
       const pendentesTotal = moneyToNumber(t.pendentesTotal || 0);
 
       const lines = [
-        compact ? "CENTRAL KING BANK" : "CENTRAL KING BANK — DETALHAMENTO DO SALDO LÍQUIDO",
+        ...(format === "history" ? [] : [compact ? "CENTRAL KING BANK" : "CENTRAL KING BANK — DETALHAMENTO DO SALDO LÍQUIDO"]),
         `Operador: ${item ? getOperadorName(item) : "-"}`,
         `${compact ? "Data" : "Data/turno"}: ${item ? dateLabel(t.manualTime16?t.closingDate:item.submittedAt || item.createdAt || t.closingDate) : "-"}`,
         "",
@@ -11072,8 +11074,8 @@ function ck46Goal(view,done,remaining){
         "Composição:",
         `Saldo Reca: ${formatMoney(recaManual)}`,
         "",
-        `Suprema: ${bkFormatCopyChips(t.suprema || 0,compact)}`,
-        `PPPoker: ${bkFormatCopyChips(t.pppoker || 0,compact)}`,
+        `Suprema: ${bkFormatCopyChips(t.suprema || 0,chipsOnly)}`,
+        `PPPoker: ${bkFormatCopyChips(t.pppoker || 0,chipsOnly)}`,
         `Ganamos: ${formatMoney(t.ganamos || 0)}`,
         "",
         "------ PENDENTES ------",
@@ -11089,6 +11091,20 @@ function ck46Goal(view,done,remaining){
       }
 
       return lines.join("\n");
+    }
+
+    // Os dois botões do Histórico usam a mesma data e diferença exibidas no comprovante.
+    async function copyHistoryClosing31(btn,item){
+      if(!item||!currentUser||revoked48||!canAccessHistoryItem(item)||isAdjustmentItem(item))return;
+      const text=buildHomeSaldoCopyText(item,displayCashDiff(item),"history");
+      try{
+        await navigator.clipboard.writeText(text);
+        if(!btn.isConnected)return;
+        btn.textContent="Copiado · cole no WhatsApp";
+        setTimeout(()=>{btn.textContent=btn.id==="copyHomeSaldoDataBtn"?"Copiar dados":"Copiar fechamento"},2200);
+      }catch{
+        if(currentUser&&!revoked48&&btn.isConnected&&canAccessHistoryItem(item))proof6513(text,true);
+      }
     }
 
     async function copyHomeSaldoData(btn,item){
@@ -12176,10 +12192,7 @@ function renderHistory(){historyTools17();
         if(copy)copy.onclick=async e=>{
           e.stopPropagation();
           const item=historyCache.find(x=>x.id===row.dataset.receipt);
-          if(!item||!currentUser||revoked48||!canAccessHistoryItem(item)||isAdjustmentItem(item))return;
-          const text=message6513(item.turno,item.diff??displayCashDiff(item),item.id);
-          try{await navigator.clipboard.writeText(text);copy.textContent="Copiado · cole no WhatsApp";setTimeout(()=>copy.textContent="Copiar fechamento",2200)}
-          catch{if(currentUser&&!revoked48&&row.isConnected)proof6513(text,true)}
+          await copyHistoryClosing31(copy,item);
         };
         row.onclick = e => {
           if(e.target.closest("button")) return;
@@ -14324,7 +14337,7 @@ function ckBegin(){
 
     function message6513(turno,diff,id){
  const header=id ? id.slice(0,15)+"\n\n" : "PRÉVIA — FECHAMENTO NÃO CONFIRMADO\n";
- return header+buildHomeSaldoCopyText({turno,operadorName:turno.operadorName},diff,!!id)
+ return header+buildHomeSaldoCopyText({turno,operadorName:turno.operadorName},diff,id?"confirmed":"home")
 }
 async function copy6513(text,box,status,success="Copiado. Cole no grupo do WhatsApp."){
  try{await navigator.clipboard.writeText(text);status.textContent=success}
@@ -16640,7 +16653,7 @@ function openHistoryReceipt(id){
       $("receiptCode").textContent="";
       $("receiptContent").innerHTML=compose582(item.turno||{});
       const copy=$("receiptContent").querySelector("#copyHomeSaldoDataBtn");
-      copy.onclick=()=>copyHomeSaldoData(copy,item);
+      copy.onclick=()=>copyHistoryClosing31(copy,item);
       const adminActions = $("receiptAdminActions");
       adminActions?.classList.toggle("hidden", !(canEditHistoryItem(item) || canDeleteHistoryItem(item)));
 
